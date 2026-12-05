@@ -57,5 +57,42 @@ public class MoteurOsrm : IMoteurItineraire
         {
             return null;
         }
-}
+
+        await using var flux = await reponse.Content.ReadAsStreamAsync(annulation);
+        using var document = await JsonDocument.ParseAsync(flux, cancellationToken: annulation);
+
+        var racine = document.RootElement;
+
+        // OSRM répond "Ok" seulement s'il a trouvé une route.
+        if (racine.GetProperty("code").GetString() != "Ok")
+        {
+            return null;
+        }
+
+        var routes = racine.GetProperty("routes");
+        if (routes.GetArrayLength() == 0)
+        {
+            return null;
+        }
+
+        // On convertit toutes les routes reçues (la première = la principale).
+        var resultats = new List<ResultatItineraire>();
+        foreach (var route in routes.EnumerateArray())
+        {
+            var distanceMetres = route.GetProperty("distance").GetDouble();
+            var dureeSecondes = route.GetProperty("duration").GetDouble();
+            var geometrie = route.GetProperty("geometry").GetRawText();
+
+            resultats.Add(new ResultatItineraire
+            {
+                DistanceKm = Math.Round(distanceMetres / 1000.0, 1),
+                DureeMinutes = (int)Math.Round(dureeSecondes / 60.0),
+                Geometrie = geometrie,
+                Estime = false,
+                Fournisseur = "OSRM",
+            });
+        }
+
+        return resultats;
+    }
 }
