@@ -58,4 +58,35 @@ public class MoteurHaversine : IMoteurItineraire
     }
 
     public async Task<List<ResultatItineraire>?> CalculerRoutesAsync(
+        Position depart,
+        Position arrivee,
+        IReadOnlyList<Position> etapes,
+        CancellationToken annulation = default)
+    {
+        // Une estimation ne connaît qu'une seule route : la ligne directe.
+        var resultat = await CalculerAsync(depart, arrivee, etapes, annulation);
+        return resultat is null ? null : new List<ResultatItineraire> { resultat };
+    }
+
+    // Formule de Haversine : distance en kilomètres entre deux coordonnées.
+    private static double DistanceEnKm(Position a, Position b)
+    {
+        const double rayonTerreKm = 6371.0;
+
+        var dLat = EnRadians(b.Latitude - a.Latitude);
+        var dLon = EnRadians(b.Longitude - a.Longitude);
+
+        var lat1 = EnRadians(a.Latitude);
+        var lat2 = EnRadians(b.Latitude);
+
+        var h = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                Math.Cos(lat1) * Math.Cos(lat2) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+
+        return 2.0 * rayonTerreKm * Math.Asin(Math.Sqrt(h));
+    }
+
+    private static double EnRadians(double degres)
+    {
+        return degres * Math.PI / 180.0;
+    }
 }
