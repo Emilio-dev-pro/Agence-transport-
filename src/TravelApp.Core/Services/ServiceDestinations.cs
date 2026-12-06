@@ -127,4 +127,13 @@ public class ServiceDestinations
     }
 
     // ---------------- LIEUX TOURISTIQUES ----------------
+
+    public Task<List<LieuTouristique>> ListerLieuxAsync(int villeId)
+    {
+        return _contexte.LieuxTouristiques
+            .AsNoTracking()
+            .Where(l => l.VilleId == villeId)
+            .OrderBy(l => l.Nom)
+            .ToListAsync();
+    }
 }
