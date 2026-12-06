@@ -166,6 +166,9 @@ public class ServiceDestinations
         if (lieu is null)
         {
             throw new InvalidOperationException("Lieu introuvable.");
-}
-}
+        }
+
+        _contexte.LieuxTouristiques.Remove(lieu);
+        await _contexte.SaveChangesAsync();
+    }
 }
