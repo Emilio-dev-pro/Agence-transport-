@@ -51,5 +51,24 @@ public class ServiceVoyages
         return _contexte.Voyages
             .AsNoTracking()
             .Include(v => v.VilleDepart)
+            .Include(v => v.VilleArrivee)
+            .Include(v => v.Vehicule)
+            .OrderByDescending(v => v.DateDepart)
+            .ToListAsync();
+    }
+
+    public async Task<Voyage> CreerAsync(
+        int villeDepartId,
+        int villeArriveeId,
+        DateTime dateDepart,
+        decimal tarif,
+        int placesTotal,
+        int? vehiculeId,
+        string statut)
+    {
+        // ----- Vérifications simples avant d'enregistrer -----
+        if (villeDepartId == villeArriveeId)
+        {
+}
 }
 }
