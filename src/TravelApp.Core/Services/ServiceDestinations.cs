@@ -71,4 +71,34 @@ public class ServiceDestinations
             .OrderBy(v => v.Nom)
             .ToListAsync();
     }
+
+    public async Task AjouterVilleAsync(int paysId, string nom, double latitude, double longitude)
+    {
+        nom = nom.Trim();
+
+        if (nom.Length == 0)
+        {
+            throw new InvalidOperationException("Le nom de la ville est obligatoire.");
+        }
+
+        if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)
+        {
+            throw new InvalidOperationException(
+                "Coordonnées invalides : latitude entre -90 et 90, longitude entre -180 et 180.");
+        }
+
+        if (await _contexte.Villes.AnyAsync(v => v.PaysId == paysId && v.Nom == nom))
+        {
+            throw new InvalidOperationException($"La ville « {nom} » existe déjà dans ce pays.");
+        }
+
+        _contexte.Villes.Add(new Ville
+        {
+            PaysId = paysId,
+            Nom = nom,
+            Latitude = latitude,
+            Longitude = longitude,
+        });
+        await _contexte.SaveChangesAsync();
+    }
 }
