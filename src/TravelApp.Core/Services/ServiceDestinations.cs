@@ -42,4 +42,24 @@ public class ServiceDestinations
         _contexte.Pays.Add(new Pays { Nom = nom });
         await _contexte.SaveChangesAsync();
     }
+
+    public async Task SupprimerPaysAsync(int paysId)
+    {
+        var pays = await _contexte.Pays.FindAsync(paysId);
+        if (pays is null)
+        {
+            throw new InvalidOperationException("Pays introuvable.");
+        }
+
+        // On refuse si le pays contient encore des villes.
+        if (await _contexte.Villes.AnyAsync(v => v.PaysId == paysId))
+        {
+            throw new InvalidOperationException("Impossible : ce pays contient des villes.");
+        }
+
+        _contexte.Pays.Remove(pays);
+        await _contexte.SaveChangesAsync();
+    }
+
+    // ---------------- VILLES ----------------
 }
