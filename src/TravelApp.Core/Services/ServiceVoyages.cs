@@ -1,0 +1,36 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using TravelApp.Core.Donnees;
+using TravelApp.Core.Modeles;
+using TravelApp.Itineraire;
+
+namespace TravelApp.Core.Services;
+
+// Toutes les opérations sur les voyages.
+// La distance et le tracé sont calculés UNE SEULE FOIS à la création,
+// puis enregistrés dans la table Voyages.
+public class ServiceVoyages
+{
+    private readonly ContexteTravel _contexte;
+    private readonly ServiceItineraire _itineraire;
+    private readonly ServiceJournal _journal;
+
+    public ServiceVoyages(
+        ContexteTravel contexte,
+        ServiceItineraire itineraire,
+        ServiceJournal journal)
+    {
+        _contexte = contexte;
+        _itineraire = itineraire;
+        _journal = journal;
+    }
+
+    // Toutes les villes (avec leur pays) pour les listes déroulantes.
+    public Task<List<Ville>> ListerVillesAsync()
+    {
+        return _contexte.Villes
+            .AsNoTracking()
+            .Include(v => v.Pays)
+            .OrderBy(v => v.Nom)
+}
+}
