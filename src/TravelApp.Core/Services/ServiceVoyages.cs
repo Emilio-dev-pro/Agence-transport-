@@ -102,6 +102,40 @@ public class ServiceVoyages
             {
                 throw new InvalidOperationException("Véhicule introuvable.");
             }
-}
+
+            if (placesTotal > vehicule.Capacite)
+            {
+                throw new InvalidOperationException(
+                    $"Ce véhicule ne possède que {vehicule.Capacite} places.");
+            }
+        }
+
+        // ----- Calcul de l'itinéraire (OSRM ou estimation) -----
+        // OSRM peut proposer plusieurs routes : la première est la principale.
+        var routes = await _itineraire.CalculerRoutesAsync(
+            new Position(villeDepart.Latitude, villeDepart.Longitude),
+            new Position(villeArrivee.Latitude, villeArrivee.Longitude));
+
+        var resultat = routes[0];
+
+        // Une route qui a presque la même distance (moins de 1 km ou 1 % d'écart)
+        // suit en réalité la même route : ce n'est pas une vraie alternative.
+        var ecartMinimumKm = Math.Max(1.0, resultat.DistanceKm * 0.01);
+
+        // On garde au maximum 3 alternatives, seulement si leur distance reste
+        // raisonnable (au plus 15 % plus longue que la route principale).
+        var alternatives = routes
+            .Skip(1)
+            .Where(r => r.DistanceKm <= resultat.DistanceKm * 1.15)
+            .Where(r => r.DistanceKm - resultat.DistanceKm >= ecartMinimumKm)
+            .OrderBy(r => r.DistanceKm)
+            .Take(3)
+            .Select(r => new RouteAlternative
+            {
+                DistanceKm = Math.Round(r.DistanceKm, 1),
+                DureeMinutes = r.DureeMinutes,
+                Geometrie = r.Geometrie,
+            })
+            .ToList();
 }
 }
