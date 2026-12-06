@@ -32,5 +32,15 @@ public class ServiceVoyages
             .AsNoTracking()
             .Include(v => v.Pays)
             .OrderBy(v => v.Nom)
+            .ToListAsync();
+    }
+
+    // Tous les véhicules pour la liste déroulante.
+    public Task<List<Vehicule>> ListerVehiculesAsync()
+    {
+        return _contexte.Vehicules
+            .AsNoTracking()
+            .Include(v => v.TypeTransport)
+            .OrderBy(v => v.Immatriculation)
 }
 }
