@@ -62,4 +62,13 @@ public class ServiceDestinations
     }
 
     // ---------------- VILLES ----------------
+
+    public Task<List<Ville>> ListerVillesAsync(int paysId)
+    {
+        return _contexte.Villes
+            .AsNoTracking()
+            .Where(v => v.PaysId == paysId)
+            .OrderBy(v => v.Nom)
+            .ToListAsync();
+    }
 }
