@@ -42,4 +42,27 @@ public class ServiceItineraire
 
     // Même principe que CalculerAsync, mais renvoie toutes les routes trouvées.
     public async Task<List<ResultatItineraire>> CalculerRoutesAsync(
+        Position depart,
+        Position arrivee,
+        IReadOnlyList<Position>? etapes = null,
+        CancellationToken annulation = default)
+    {
+        etapes ??= Array.Empty<Position>();
+
+        try
+        {
+            var routesOsrm = await _osrm.CalculerRoutesAsync(depart, arrivee, etapes, annulation);
+            if (routesOsrm is { Count: > 0 })
+            {
+                return routesOsrm;
+            }
+        }
+        catch (Exception)
+        {
+            // Même secours que CalculerAsync : on passe à l'estimation.
+        }
+
+        var estimation = await _haversine.CalculerRoutesAsync(depart, arrivee, etapes, annulation);
+        return estimation!; // Haversine renvoie toujours au moins une route.
+    }
 }
