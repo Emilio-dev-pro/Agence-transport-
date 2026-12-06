@@ -101,4 +101,30 @@ public class ServiceDestinations
         });
         await _contexte.SaveChangesAsync();
     }
+
+    public async Task SupprimerVilleAsync(int villeId)
+    {
+        var ville = await _contexte.Villes.FindAsync(villeId);
+        if (ville is null)
+        {
+            throw new InvalidOperationException("Ville introuvable.");
+        }
+
+        // On refuse si la ville est utilisée quelque part.
+        var contientDesLieux = await _contexte.LieuxTouristiques.AnyAsync(l => l.VilleId == villeId);
+        var utiliseeParVoyage = await _contexte.Voyages
+            .AnyAsync(v => v.VilleDepartId == villeId || v.VilleArriveeId == villeId);
+        var utiliseeParEtape = await _contexte.EtapesVoyage.AnyAsync(e => e.VilleId == villeId);
+
+        if (contientDesLieux || utiliseeParVoyage || utiliseeParEtape)
+        {
+            throw new InvalidOperationException(
+                "Impossible : cette ville est utilisée par des lieux ou des voyages.");
+        }
+
+        _contexte.Villes.Remove(ville);
+        await _contexte.SaveChangesAsync();
+    }
+
+    // ---------------- LIEUX TOURISTIQUES ----------------
 }
