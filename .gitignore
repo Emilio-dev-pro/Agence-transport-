@@ -1,0 +1,15 @@
+# Visual Studio / .NET
+.vs/
+bin/
+obj/
+*.user
+*.suo
+TestResults/
+
+# Configuration locale de chaque membre (contient le mot de passe MySQL)
+appsettings.local.json
+
+# Sauvegardes et fichiers temporaires
+database/backups/
+*.log
+~$*

@@ -1,0 +1,4 @@
+Dossier docs - Propriétaire : Membre 4
+À produire : diagramme de cas d'utilisation, MCD/ER (toutes les tables),
+diagramme de séquence (réservation -> facture -> paiement -> reçu), plan de test
+(dont tests à plusieurs PC), manuel utilisateur par rôle.

@@ -1,0 +1,16 @@
+DÉMARRAGE DU DÉPÔT (à faire par le Membre 1, jour 1)
+====================================================
+1. Créer le dépôt sur GitHub. Créer la branche dev. Protéger la branche main.
+2. Décompresser ce squelette dans le dépôt.
+3. Dans Visual Studio, créer la solution AgenceBus.sln avec deux projets
+   (même version de .NET LTS partout) :
+     - AgenceBus.Core : bibliothèque de classes (dossiers déjà présents)
+     - AgenceBus.App  : application WPF, avec une référence vers AgenceBus.Core
+   Ajouter les fichiers existants aux projets (ils ne contiennent que des
+   commentaires, ils compilent tels quels).
+4. Installer les paquets NuGet utiles (EF Core + Pomelo MySQL, QuestPDF,
+   BCrypt.Net-Next) dans le bon projet.
+5. Écrire schema.sql et les Models, puis pousser sur dev.
+6. Chaque membre clone, crée sa branche (membre1..membre4) depuis dev, copie
+   appsettings.example.json en appsettings.local.json et configure sa connexion.
+Les placeholders portent chacun le nom du propriétaire et le rôle du fichier.

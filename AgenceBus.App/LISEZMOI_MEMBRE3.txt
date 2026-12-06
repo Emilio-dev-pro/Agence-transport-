@@ -1,0 +1,19 @@
+DOSSIER AgenceBus.App - PROPRIÉTAIRE : MEMBRE 3 (toute l'interface graphique)
+=============================================================================
+Les fichiers XAML sont créés avec Visual Studio (Ajouter > Fenêtre WPF /
+Contrôle utilisateur), car ils ont besoin d'une structure XAML valide.
+
+Le projet AgenceBus.App.csproj est créé par le Membre 1 (WPF, même version de
+.NET que AgenceBus.Core, avec une référence vers AgenceBus.Core).
+
+À créer :
+  App.xaml / App.xaml.cs ..... démarrage, styles globaux, lance DbInitializer
+                               et le minuteur d'expiration (ExpirationService)
+  Assets/ .................... carte.png (image de la carte), logo, icône de bus
+  Styles/ .................... Couleurs.xaml, Controles.xaml
+  Helpers/ ................... ViewModelBase, RelayCommand (déjà là),
+                               convertisseurs, navigation, minuteur 5 s
+  Controls/ .................. MapControl.xaml (carte animée),
+                               SeatMapControl.xaml (plan des sièges cliquable)
+  ViewModels/ et Views/ ...... voir les listes dans ces dossiers
+Aucune règle de gestion dans l'interface : les services décident.

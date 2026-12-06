@@ -1,0 +1,4 @@
+VIEWMODELS À CRÉER PAR LE MEMBRE 3
+========================================
+Un ViewModel par vue de la liste Views/LISEZMOI.txt, avec le même nom (par exemple VoyagesView -> VoyagesViewModel).
+LoginViewModel, MainViewModel (menu selon le rôle), puis les dossiers Admin/, Reservation/ et Paiement/.

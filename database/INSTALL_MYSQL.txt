@@ -1,0 +1,10 @@
+Propriétaire : Membre 1
+Guide d'installation de MySQL sur le PC hôte (à écrire) :
+  1. Installer MySQL Server 8.x
+  2. Activer l'accès réseau (bind-address = 0.0.0.0)
+  3. Créer les bases agence_bus et agence_bus_test (utf8mb4)
+  4. Exécuter schema.sql puis seed.sql
+  5. Créer un utilisateur par membre (membre1..membre4) avec tous les droits
+  6. Ouvrir le port 3306 dans le pare-feu Windows (réseau privé)
+  7. Donner une adresse IP fixe au PC hôte
+  8. Tester la connexion depuis un autre PC

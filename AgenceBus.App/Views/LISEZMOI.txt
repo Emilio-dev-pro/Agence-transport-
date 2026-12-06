@@ -1,0 +1,33 @@
+VUES (XAML) À CRÉER PAR LE MEMBRE 3
+========================================
+LoginWindow            premier écran (connexion)
+MainWindow             fenêtre principale, menu à gauche selon le rôle
+
+Admin/
+  DashboardView          tableau de bord
+  VoyagesView            liste filtrable des voyages
+  VoyageDetailView       détail d'un voyage : trajet, chauffeur, bus, places, carte
+  TrajetsView            trajets, arrêts, tarifs
+  VillesView             villes et placement sur la carte (clic)
+  BusView                bus (type, taille)
+  ChauffeursView         chauffeurs, permis, état
+  PersonnelView          fiches du personnel et comptes
+  ReservationsAdminView  consultation et annulation des réservations
+  DocumentsView          factures et reçus (réimpression)
+  RapportsView           recettes et clôtures de caisse
+  JournalView            journal d'activité
+  ParametresView         paramètres de l'agence
+
+Reservation/  (caissier de réservation)
+  VoyagesDisponiblesView   recherche de voyages
+  NouvelleReservationView  voyage, plan des sièges, client et passagers, facture
+  MesReservationsView      liste, annulation d'une réservation non payée
+
+Paiement/  (caissier de paiement)
+  RechercheReservationView  recherche (référence, facture, téléphone, nom)
+  EncaissementView          paiement et reçu
+  RecusView                 réimpression des reçus
+  ClotureCaisseView         clôture de caisse du jour
+
+Dialogues : modification d'un voyage, d'un trajet, d'un bus, d'un chauffeur,
+d'un membre du personnel...

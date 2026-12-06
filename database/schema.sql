@@ -1,0 +1,13 @@
+-- Propriétaire : Membre 1
+-- Crée TOUTES les tables de l'application (voir section 7 du plan du projet).
+-- Moteur InnoDB, utf8mb4, clés étrangères, contraintes d'unicité, montants
+-- en DECIMAL(12,2), dates en DATETIME.
+--
+-- Points importants :
+--   * Passager : UNIQUE (VoyageId, SiegeOccupe) ; SiegeOccupe = NULL quand la
+--     réservation est annulée ou expirée.
+--   * Paiement : ReservationId UNIQUE. Recu : PaiementId UNIQUE.
+--   * Compteur : UNIQUE (Type, Annee).
+--   * Facture.ContenuPdf et Recu.ContenuPdf : LONGBLOB.
+
+-- TODO : écrire le script (CREATE DATABASE agence_bus; CREATE TABLE ...)
