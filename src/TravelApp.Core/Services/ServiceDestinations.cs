@@ -159,4 +159,13 @@ public class ServiceDestinations
         });
         await _contexte.SaveChangesAsync();
     }
+
+    public async Task SupprimerLieuAsync(int lieuId)
+    {
+        var lieu = await _contexte.LieuxTouristiques.FindAsync(lieuId);
+        if (lieu is null)
+        {
+            throw new InvalidOperationException("Lieu introuvable.");
+}
+}
 }
