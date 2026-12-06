@@ -137,5 +137,34 @@ public class ServiceVoyages
                 Geometrie = r.Geometrie,
             })
             .ToList();
+
+        // ----- Enregistrement du voyage -----
+        var voyage = new Voyage
+        {
+            Reference = await CreerReferenceAsync(),
+            VilleDepartId = villeDepart.Id,
+            VilleArriveeId = villeArrivee.Id,
+            DateDepart = dateDepart,
+            DateArrivee = dateDepart.AddMinutes(resultat.DureeMinutes),
+            Tarif = tarif,
+            PlacesTotal = placesTotal,
+            VehiculeId = vehicule?.Id,
+            Statut = statut,
+            DistanceKm = Math.Round(resultat.DistanceKm, 1),
+            DureeMinutes = resultat.DureeMinutes,
+            Geometrie = resultat.Geometrie,
+            ItineraireEstime = resultat.Estime,
+            AlternativesJson = alternatives.Count > 0
+                ? JsonSerializer.Serialize(alternatives)
+                : null,
+        };
+
+        _contexte.Voyages.Add(voyage);
+        await _contexte.SaveChangesAsync();
+
+        await _journal.EnregistrerAsync(
+            "Création voyage",
+            "Voyage",
+            voyage.Id,
 }
 }
