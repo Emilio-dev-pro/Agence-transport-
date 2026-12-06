@@ -136,4 +136,27 @@ public class ServiceDestinations
             .OrderBy(l => l.Nom)
             .ToListAsync();
     }
+
+    public async Task AjouterLieuAsync(int villeId, string nom, string? description)
+    {
+        nom = nom.Trim();
+
+        if (nom.Length == 0)
+        {
+            throw new InvalidOperationException("Le nom du lieu est obligatoire.");
+        }
+
+        if (await _contexte.LieuxTouristiques.AnyAsync(l => l.VilleId == villeId && l.Nom == nom))
+        {
+            throw new InvalidOperationException($"Le lieu « {nom} » existe déjà dans cette ville.");
+        }
+
+        _contexte.LieuxTouristiques.Add(new LieuTouristique
+        {
+            VilleId = villeId,
+            Nom = nom,
+            Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
+        });
+        await _contexte.SaveChangesAsync();
+    }
 }
