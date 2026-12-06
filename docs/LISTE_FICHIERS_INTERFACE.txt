@@ -1,0 +1,208 @@
+FICHIERS D'INTERFACE AJOUTÉS (pour le Membre 3, qui utilise VS Code)
+======================================================================
+Ces fichiers sont des SQUELETTES : ils compilent et affichent seulement le
+nom de l'écran. Le Membre 3 les remplit. Les noms et les emplacements
+suivent la section 12 du plan (docs/Plan_Projet_Agence_Voyage_Bus.txt).
+
+COMMENT LES AJOUTER À VOTRE DÉPÔT (sans écraser aucun fichier existant)
+  1. Décompressez AgenceBus_Projet_Complet.zip dans un dossier temporaire.
+  2. Depuis la racine de votre dépôt, dans Git Bash :
+       cp -rn "/chemin/vers/le/dossier/temporaire/AgenceBus/." .
+     (l'option -n interdit d'écraser un fichier qui existe déjà)
+  3. dotnet build AgenceBus.sln
+
+À FAIRE ENSUITE PAR LE MEMBRE 3 (dans des fichiers qui lui appartiennent)
+  - Images : dans AgenceBus.App.csproj, ajouter
+        <ItemGroup><Resource Include="Assets\**\*.png" /></ItemGroup>
+    et remplacer carte.png, logo.png, icone-bus.png (fichiers temporaires).
+  - Styles : dans App.xaml, fusionner Styles/Couleurs.xaml et
+    Styles/Controles.xaml (Application.Resources > ResourceDictionary.
+    MergedDictionaries).
+  - Fenêtre de départ : le modèle WPF a créé MainWindow.xaml et App.xaml à
+    la racine de AgenceBus.App. Le plan prévoit Views/MainWindow.xaml : le
+    Membre 3 peut les déplacer dans Views/ et régler StartupUri. Le démarrage
+    doit ouvrir Views/LoginWindow.xaml, puis MainWindow après la connexion.
+  - ViewModels : les classes sont vides (ViewModelBase.cs et RelayCommand.cs
+    ne contiennent encore que des commentaires) ; les écrire, puis faire
+    hériter les ViewModels de ViewModelBase.
+
+ESPACES DE NOMS
+  Les dossiers Views/Reservation et Views/Paiement (et les mêmes dossiers dans
+  ViewModels) utilisent les espaces de noms ...Reservations et ...Paiements
+  (avec un s), car un espace de noms nommé Reservation ou Paiement entrerait
+  en conflit avec les classes Models.Reservation et Models.Paiement.
+
+LISTE DES FICHIERS AJOUTÉS (chemin depuis la racine du dépôt)
+----------------------------------------------------------------------
+AgenceBus.App/Styles/Couleurs.xaml
+      Couleurs et pinceaux communs aux deux interfaces
+AgenceBus.App/Styles/Controles.xaml
+      Styles des boutons, tableaux, champs de saisie...
+AgenceBus.App/Controls/MapControl.xaml
+      Carte de simulation : image de fond, ligne du trajet, bus animé
+AgenceBus.App/Controls/MapControl.xaml.cs
+      Carte de simulation : image de fond, ligne du trajet, bus animé (code-behind)
+AgenceBus.App/Controls/SeatMapControl.xaml
+      Plan des sièges cliquable (libre / occupé / sélectionné)
+AgenceBus.App/Controls/SeatMapControl.xaml.cs
+      Plan des sièges cliquable (libre / occupé / sélectionné) (code-behind)
+AgenceBus.App/Views/LoginWindow.xaml
+      Premier écran : nom d'utilisateur et mot de passe
+AgenceBus.App/Views/LoginWindow.xaml.cs
+      Premier écran : nom d'utilisateur et mot de passe (code-behind)
+AgenceBus.App/Views/Admin/DashboardView.xaml
+      Voyages du jour, occupation, recettes, réservations en attente, prochains départs
+AgenceBus.App/Views/Admin/DashboardView.xaml.cs
+      Voyages du jour, occupation, recettes, réservations en attente, prochains départs (code-behind)
+AgenceBus.App/ViewModels/Admin/DashboardViewModel.cs
+      ViewModel de DashboardView : Voyages du jour, occupation, recettes, réservations en attente, prochains départs
+AgenceBus.App/Views/Admin/VoyagesView.xaml
+      Liste filtrable des voyages, création et modification
+AgenceBus.App/Views/Admin/VoyagesView.xaml.cs
+      Liste filtrable des voyages, création et modification (code-behind)
+AgenceBus.App/ViewModels/Admin/VoyagesViewModel.cs
+      ViewModel de VoyagesView : Liste filtrable des voyages, création et modification
+AgenceBus.App/Views/Admin/VoyageDetailView.xaml
+      Trajet, chauffeur, bus, places libres, carte, boutons Départ / Arrivée / Annuler
+AgenceBus.App/Views/Admin/VoyageDetailView.xaml.cs
+      Trajet, chauffeur, bus, places libres, carte, boutons Départ / Arrivée / Annuler (code-behind)
+AgenceBus.App/ViewModels/Admin/VoyageDetailViewModel.cs
+      ViewModel de VoyageDetailView : Trajet, chauffeur, bus, places libres, carte, boutons Départ / Arrivée / Annuler
+AgenceBus.App/Views/Admin/TrajetsView.xaml
+      Trajets, arrêts intermédiaires et tarifs par type de bus
+AgenceBus.App/Views/Admin/TrajetsView.xaml.cs
+      Trajets, arrêts intermédiaires et tarifs par type de bus (code-behind)
+AgenceBus.App/ViewModels/Admin/TrajetsViewModel.cs
+      ViewModel de TrajetsView : Trajets, arrêts intermédiaires et tarifs par type de bus
+AgenceBus.App/Views/Admin/VillesView.xaml
+      Liste des villes et placement sur la carte par clic
+AgenceBus.App/Views/Admin/VillesView.xaml.cs
+      Liste des villes et placement sur la carte par clic (code-behind)
+AgenceBus.App/ViewModels/Admin/VillesViewModel.cs
+      ViewModel de VillesView : Liste des villes et placement sur la carte par clic
+AgenceBus.App/Views/Admin/BusView.xaml
+      Liste des bus, ajout et modification (type, taille)
+AgenceBus.App/Views/Admin/BusView.xaml.cs
+      Liste des bus, ajout et modification (type, taille) (code-behind)
+AgenceBus.App/ViewModels/Admin/BusViewModel.cs
+      ViewModel de BusView : Liste des bus, ajout et modification (type, taille)
+AgenceBus.App/Views/Admin/ChauffeursView.xaml
+      Liste des chauffeurs, permis, état
+AgenceBus.App/Views/Admin/ChauffeursView.xaml.cs
+      Liste des chauffeurs, permis, état (code-behind)
+AgenceBus.App/ViewModels/Admin/ChauffeursViewModel.cs
+      ViewModel de ChauffeursView : Liste des chauffeurs, permis, état
+AgenceBus.App/Views/Admin/PersonnelView.xaml
+      Fiches du personnel, création des comptes, activer / désactiver
+AgenceBus.App/Views/Admin/PersonnelView.xaml.cs
+      Fiches du personnel, création des comptes, activer / désactiver (code-behind)
+AgenceBus.App/ViewModels/Admin/PersonnelViewModel.cs
+      ViewModel de PersonnelView : Fiches du personnel, création des comptes, activer / désactiver
+AgenceBus.App/Views/Admin/ReservationsAdminView.xaml
+      Consultation et annulation des réservations
+AgenceBus.App/Views/Admin/ReservationsAdminView.xaml.cs
+      Consultation et annulation des réservations (code-behind)
+AgenceBus.App/ViewModels/Admin/ReservationsAdminViewModel.cs
+      ViewModel de ReservationsAdminView : Consultation et annulation des réservations
+AgenceBus.App/Views/Admin/DocumentsView.xaml
+      Consultation et réimpression des factures et reçus
+AgenceBus.App/Views/Admin/DocumentsView.xaml.cs
+      Consultation et réimpression des factures et reçus (code-behind)
+AgenceBus.App/ViewModels/Admin/DocumentsViewModel.cs
+      ViewModel de DocumentsView : Consultation et réimpression des factures et reçus
+AgenceBus.App/Views/Admin/RapportsView.xaml
+      Recettes et clôtures de caisse de tous les caissiers
+AgenceBus.App/Views/Admin/RapportsView.xaml.cs
+      Recettes et clôtures de caisse de tous les caissiers (code-behind)
+AgenceBus.App/ViewModels/Admin/RapportsViewModel.cs
+      ViewModel de RapportsView : Recettes et clôtures de caisse de tous les caissiers
+AgenceBus.App/Views/Admin/JournalView.xaml
+      Journal d'activité (qui a fait quoi, quand)
+AgenceBus.App/Views/Admin/JournalView.xaml.cs
+      Journal d'activité (qui a fait quoi, quand) (code-behind)
+AgenceBus.App/ViewModels/Admin/JournalViewModel.cs
+      ViewModel de JournalView : Journal d'activité (qui a fait quoi, quand)
+AgenceBus.App/Views/Admin/ParametresView.xaml
+      Paramètres de l'agence (infos, taxe, délais, logo)
+AgenceBus.App/Views/Admin/ParametresView.xaml.cs
+      Paramètres de l'agence (infos, taxe, délais, logo) (code-behind)
+AgenceBus.App/ViewModels/Admin/ParametresViewModel.cs
+      ViewModel de ParametresView : Paramètres de l'agence (infos, taxe, délais, logo)
+AgenceBus.App/Views/Admin/Dialogs/VoyageEditDialog.xaml
+      Création / modification d'un voyage (trajet, date, bus, chauffeur)
+AgenceBus.App/Views/Admin/Dialogs/VoyageEditDialog.xaml.cs
+      Création / modification d'un voyage (trajet, date, bus, chauffeur) (code-behind)
+AgenceBus.App/Views/Admin/Dialogs/TrajetEditDialog.xaml
+      Création / modification d'un trajet, de ses arrêts et de ses tarifs
+AgenceBus.App/Views/Admin/Dialogs/TrajetEditDialog.xaml.cs
+      Création / modification d'un trajet, de ses arrêts et de ses tarifs (code-behind)
+AgenceBus.App/Views/Admin/Dialogs/BusEditDialog.xaml
+      Création / modification d'un bus (immatriculation, type, capacité, état)
+AgenceBus.App/Views/Admin/Dialogs/BusEditDialog.xaml.cs
+      Création / modification d'un bus (immatriculation, type, capacité, état) (code-behind)
+AgenceBus.App/Views/Admin/Dialogs/ChauffeurEditDialog.xaml
+      Création / modification d'un chauffeur (permis, état)
+AgenceBus.App/Views/Admin/Dialogs/ChauffeurEditDialog.xaml.cs
+      Création / modification d'un chauffeur (permis, état) (code-behind)
+AgenceBus.App/Views/Admin/Dialogs/PersonnelEditDialog.xaml
+      Création / modification d'une fiche du personnel et de son compte
+AgenceBus.App/Views/Admin/Dialogs/PersonnelEditDialog.xaml.cs
+      Création / modification d'une fiche du personnel et de son compte (code-behind)
+AgenceBus.App/Views/Reservation/VoyagesDisponiblesView.xaml
+      Recherche de voyages par trajet, date, type de bus
+AgenceBus.App/Views/Reservation/VoyagesDisponiblesView.xaml.cs
+      Recherche de voyages par trajet, date, type de bus (code-behind)
+AgenceBus.App/ViewModels/Reservation/VoyagesDisponiblesViewModel.cs
+      ViewModel de VoyagesDisponiblesView : Recherche de voyages par trajet, date, type de bus
+AgenceBus.App/Views/Reservation/NouvelleReservationView.xaml
+      Voyage, plan des sièges, client et passagers, génération de la facture
+AgenceBus.App/Views/Reservation/NouvelleReservationView.xaml.cs
+      Voyage, plan des sièges, client et passagers, génération de la facture (code-behind)
+AgenceBus.App/ViewModels/Reservation/NouvelleReservationViewModel.cs
+      ViewModel de NouvelleReservationView : Voyage, plan des sièges, client et passagers, génération de la facture
+AgenceBus.App/Views/Reservation/MesReservationsView.xaml
+      Liste des réservations, annulation d'une réservation non payée
+AgenceBus.App/Views/Reservation/MesReservationsView.xaml.cs
+      Liste des réservations, annulation d'une réservation non payée (code-behind)
+AgenceBus.App/ViewModels/Reservation/MesReservationsViewModel.cs
+      ViewModel de MesReservationsView : Liste des réservations, annulation d'une réservation non payée
+AgenceBus.App/Views/Paiement/RechercheReservationView.xaml
+      Recherche par référence, numéro de facture, téléphone ou nom
+AgenceBus.App/Views/Paiement/RechercheReservationView.xaml.cs
+      Recherche par référence, numéro de facture, téléphone ou nom (code-behind)
+AgenceBus.App/ViewModels/Paiement/RechercheReservationViewModel.cs
+      ViewModel de RechercheReservationView : Recherche par référence, numéro de facture, téléphone ou nom
+AgenceBus.App/Views/Paiement/EncaissementView.xaml
+      Détail du montant, mode de paiement, validation et génération du reçu
+AgenceBus.App/Views/Paiement/EncaissementView.xaml.cs
+      Détail du montant, mode de paiement, validation et génération du reçu (code-behind)
+AgenceBus.App/ViewModels/Paiement/EncaissementViewModel.cs
+      ViewModel de EncaissementView : Détail du montant, mode de paiement, validation et génération du reçu
+AgenceBus.App/Views/Paiement/RecusView.xaml
+      Liste et réimpression des reçus
+AgenceBus.App/Views/Paiement/RecusView.xaml.cs
+      Liste et réimpression des reçus (code-behind)
+AgenceBus.App/ViewModels/Paiement/RecusViewModel.cs
+      ViewModel de RecusView : Liste et réimpression des reçus
+AgenceBus.App/Views/Paiement/ClotureCaisseView.xaml
+      Clôture de caisse du jour pour le caissier connecté
+AgenceBus.App/Views/Paiement/ClotureCaisseView.xaml.cs
+      Clôture de caisse du jour pour le caissier connecté (code-behind)
+AgenceBus.App/ViewModels/Paiement/ClotureCaisseViewModel.cs
+      ViewModel de ClotureCaisseView : Clôture de caisse du jour pour le caissier connecté
+AgenceBus.App/ViewModels/LoginViewModel.cs
+      Rôle de l'écran de connexion : authentification, ouverture de session
+AgenceBus.App/ViewModels/MainViewModel.cs
+      Fenêtre principale : menu de gauche selon le rôle, navigation entre les vues
+AgenceBus.App/Helpers/StatutToCouleurConverter.cs
+      Convertisseur de valeur : statut (réservation, voyage...) -> couleur
+AgenceBus.App/Helpers/NavigationService.cs
+      Navigation : affiche la vue choisie dans la fenêtre principale
+AgenceBus.App/Helpers/RefreshTimer.cs
+      Minuteur d'actualisation automatique (toutes les 5 secondes)
+AgenceBus.App/Assets/carte.png
+      Image de fond de la carte de simulation (temporaire, à remplacer)
+AgenceBus.App/Assets/logo.png
+      Logo de l'agence (temporaire, à remplacer)
+AgenceBus.App/Assets/icone-bus.png
+      Icône du bus animé sur la carte (temporaire, à remplacer)

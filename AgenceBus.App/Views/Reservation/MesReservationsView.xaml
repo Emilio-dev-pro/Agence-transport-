@@ -1,0 +1,12 @@
+<UserControl x:Class="AgenceBus.App.Views.Reservations.MesReservationsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Propriétaire : Membre 3. TODO : construire cet écran. -->
+    <!-- Rôle : Liste des réservations, annulation d'une réservation non payée -->
+    <Grid>
+        <TextBlock Text="Mes réservations"
+                   FontSize="20"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+    </Grid>
+</UserControl>

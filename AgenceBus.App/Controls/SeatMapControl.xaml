@@ -1,0 +1,12 @@
+<UserControl x:Class="AgenceBus.App.Controls.SeatMapControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Propriétaire : Membre 3. TODO : construire cet écran. -->
+    <!-- Rôle : Plan des sièges cliquable (libre / occupé / sélectionné) -->
+    <Grid>
+        <TextBlock Text="Plan des sièges"
+                   FontSize="20"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+    </Grid>
+</UserControl>
