@@ -42,5 +42,14 @@ public class ServiceVoyages
             .AsNoTracking()
             .Include(v => v.TypeTransport)
             .OrderBy(v => v.Immatriculation)
+            .ToListAsync();
+    }
+
+    // Tous les voyages, du plus récent au plus ancien.
+    public Task<List<Voyage>> ListerVoyagesAsync()
+    {
+        return _contexte.Voyages
+            .AsNoTracking()
+            .Include(v => v.VilleDepart)
 }
 }
