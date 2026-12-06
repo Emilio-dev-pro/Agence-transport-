@@ -28,5 +28,28 @@ public class ServiceGeocodage
 
         var resultats = await reponse.Content.ReadFromJsonAsync<List<ResultatNominatim>>();
         var premier = resultats?.FirstOrDefault();
-}
+
+        if (premier is null)
+        {
+            return null;
+        }
+
+        // Nominatim renvoie les coordonnées sous forme de texte.
+        if (!double.TryParse(premier.Latitude, NumberStyles.Float, CultureInfo.InvariantCulture, out var latitude)
+            || !double.TryParse(premier.Longitude, NumberStyles.Float, CultureInfo.InvariantCulture, out var longitude))
+        {
+            return null;
+        }
+
+        return (latitude, longitude);
+    }
+
+    private class ResultatNominatim
+    {
+        [JsonPropertyName("lat")]
+        public string? Latitude { get; set; }
+
+        [JsonPropertyName("lon")]
+        public string? Longitude { get; set; }
+    }
 }
