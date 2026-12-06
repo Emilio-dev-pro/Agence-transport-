@@ -69,6 +69,39 @@ public class ServiceVoyages
         // ----- Vérifications simples avant d'enregistrer -----
         if (villeDepartId == villeArriveeId)
         {
+            throw new InvalidOperationException("La ville de départ et la ville d'arrivée doivent être différentes.");
+        }
+
+        if (tarif < 0)
+        {
+            throw new InvalidOperationException("Le tarif ne peut pas être négatif.");
+        }
+
+        if (placesTotal <= 0)
+        {
+            throw new InvalidOperationException("Le nombre de places doit être supérieur à zéro.");
+        }
+
+        var villeDepart = await _contexte.Villes.FindAsync(villeDepartId);
+        if (villeDepart is null)
+        {
+            throw new InvalidOperationException("Ville de départ introuvable.");
+        }
+
+        var villeArrivee = await _contexte.Villes.FindAsync(villeArriveeId);
+        if (villeArrivee is null)
+        {
+            throw new InvalidOperationException("Ville d'arrivée introuvable.");
+        }
+
+        Vehicule? vehicule = null;
+        if (vehiculeId is not null)
+        {
+            vehicule = await _contexte.Vehicules.FindAsync(vehiculeId);
+            if (vehicule is null)
+            {
+                throw new InvalidOperationException("Véhicule introuvable.");
+            }
 }
 }
 }
