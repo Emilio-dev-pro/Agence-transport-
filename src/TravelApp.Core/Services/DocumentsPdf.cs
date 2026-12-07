@@ -337,4 +337,40 @@ public static class DocumentsPdf
     }
 
     public static byte[] Recu(Recu recu, string nomAgence)
+    {
+        var paiement = recu.Paiement;
+        var reservation = paiement.Reservation;
+        var estRemboursement = paiement.Type == Constantes.Remboursement;
+
+        return Composer(nomAgence, conteneur =>
+        {
+            conteneur.Column(colonne =>
+            {
+                colonne.Item().Text(estRemboursement ? "Reçu de remboursement" : "Reçu de paiement")
+                    .FontSize(22).Bold().FontColor(IndigoFonce);
+                colonne.Item().PaddingTop(3).Text(
+                        "N° " + recu.Numero + " — " +
+                        recu.DateEmission.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture))
+                    .FontColor(Gris);
+
+                colonne.Item().PaddingTop(14).Element(zone => Infos(zone,
+                    ("Reçu de", reservation.Client.NomComplet),
+                    ("Réservation", reservation.Reference),
+                    ("Trajet", reservation.Voyage.VilleDepart.Nom + " → " + reservation.Voyage.VilleArrivee.Nom),
+                    ("Mode", paiement.ModePaiement),
+                    ("Référence", string.IsNullOrWhiteSpace(paiement.Reference) ? "—" : paiement.Reference)));
+
+                colonne.Item().PaddingTop(18).Border(2).BorderColor(Indigo).Padding(12)
+                    .Text((estRemboursement ? "Montant remboursé : " : "Montant reçu : ") + Argent(recu.Montant))
+                    .FontSize(16).Bold().FontColor(IndigoFonce);
+
+                colonne.Item().PaddingTop(18).Element(zone => Infos(zone,
+                    ("Total de la réservation", Argent(reservation.MontantTotal)),
+                    ("Déjà payé", Argent(reservation.MontantPaye)),
+                    ("Reste à payer", Argent(reservation.Solde))));
+            });
+        });
+    }
+
+    public static byte[] Notifications(IReadOnlyList<Notification> notifications, string nomAgence)
 }
