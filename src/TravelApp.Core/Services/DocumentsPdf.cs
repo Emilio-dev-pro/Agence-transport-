@@ -468,8 +468,70 @@ public static class DocumentsPdf
                 {
                     colonne.Item().PaddingTop(6).Element(zone => Tableau(zone,
                         new[] { "Heure", "Suivi", "Expéditeur → Destinataire", "Trajet", "Poids", "Tarif" },
-}
-}
-}
-}
+                        rapport.Colis.Select(c => new[]
+                        {
+                            c.DateEnregistrement.ToString("HH:mm", CultureInfo.InvariantCulture),
+                            c.NumeroSuivi,
+                            c.ExpediteurNomComplet + " → " + c.DestinataireNomComplet,
+                            c.Trajet,
+                            c.PoidsKg.ToString("0.##", CultureInfo.InvariantCulture) + " kg",
+                            Argent(c.Tarif),
+                        })));
+                }
+
+                // ----- Autres paiements -----
+                colonne.Item().PaddingTop(18)
+                    .Text($"Paiements et remboursements ({rapport.Paiements.Count})")
+                    .FontSize(12).Bold().FontColor(IndigoFonce);
+
+                if (rapport.Paiements.Count == 0)
+                {
+                    colonne.Item().PaddingTop(4).Text("Aucun paiement ce jour.").FontColor(Gris);
+                }
+                else
+                {
+                    colonne.Item().PaddingTop(6).Element(zone => Tableau(zone,
+                        new[] { "Heure", "Opération", "Réservation", "Client", "Mode", "Montant" },
+                        rapport.Paiements.Select(p => new[]
+                        {
+                            p.DatePaiement.ToString("HH:mm", CultureInfo.InvariantCulture),
+                            p.Type,
+                            p.Reservation?.Reference ?? "—",
+                            p.Reservation?.Client?.NomComplet ?? "—",
+                            p.ModePaiement,
+                            Argent(p.Type == Constantes.Remboursement ? -p.Montant : p.Montant),
+                        })));
+                }
+
+                // ----- Dépenses -----
+                colonne.Item().PaddingTop(18)
+                    .Text($"Dépenses ({rapport.DepensesListe.Count})")
+                    .FontSize(12).Bold().FontColor(IndigoFonce);
+
+                if (rapport.DepensesListe.Count == 0)
+                {
+                    colonne.Item().PaddingTop(4).Text("Aucune dépense ce jour.").FontColor(Gris);
+                }
+                else
+                {
+                    colonne.Item().PaddingTop(6).Element(zone => Tableau(zone,
+                        new[] { "Heure", "Libellé", "Catégorie", "Montant" },
+                        rapport.DepensesListe.Select(d => new[]
+                        {
+                            d.DateDepense.ToString("HH:mm", CultureInfo.InvariantCulture),
+                            d.Libelle,
+                            d.Categorie,
+                            Argent(d.Montant),
+                        })));
+                }
+
+                colonne.Item().PaddingTop(20)
+                    .Text($"Nouvelles réservations : {rapport.NombreReservations}")
+                    .FontSize(10).FontColor(Gris);
+            });
+        });
+    }
+
+    // Une case colorée avec un libellé et un montant.
+    private static void CarteTotal(IContainer zone, string libelle, string valeur, string couleur)
 }
