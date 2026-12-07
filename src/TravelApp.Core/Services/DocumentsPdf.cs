@@ -534,4 +534,38 @@ public static class DocumentsPdf
 
     // Une case colorée avec un libellé et un montant.
     private static void CarteTotal(IContainer zone, string libelle, string valeur, string couleur)
+    {
+        zone.Border(1).BorderColor(GrisClair).Padding(10).Column(colonne =>
+        {
+            colonne.Item().Text(libelle).FontSize(9).FontColor(Gris);
+            colonne.Item().PaddingTop(3).Text(valeur).FontSize(15).Bold().FontColor(couleur);
+        });
+    }
+
+    // ================= COMMUN =================
+
+    private static byte[] Composer(string nomAgence, Action<IContainer> contenu)
+    {
+        var document = Document.Create(conteneur =>
+        {
+            conteneur.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.Margin(1.8f, Unit.Centimetre);
+                page.DefaultTextStyle(style => style.FontSize(10).FontColor(Texte));
+
+                page.Header().Element(zone => EnTete(zone, nomAgence));
+                page.Content().PaddingVertical(16).Element(zone => contenu(zone));
+                page.Footer().Element(PiedDePage);
+            });
+        });
+
+        return document.GeneratePdf();
+    }
+
+    // Billet 80 mm (hauteur libre) ou feuille A5.
+    private static byte[] ComposerTicket(
+        string nomAgence,
+        FormatDocument format,
+        Action<IContainer> contenu)
 }
