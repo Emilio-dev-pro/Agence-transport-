@@ -279,4 +279,47 @@ public static class DocumentsPdf
             });
         });
     }
+
+    public static byte[] Facture(Facture facture, string nomAgence)
+    {
+        var reservation = facture.Reservation;
+
+        return Composer(nomAgence, conteneur =>
+        {
+            conteneur.Column(colonne =>
+            {
+                colonne.Item().Text("Facture").FontSize(22).Bold().FontColor(IndigoFonce);
+                colonne.Item().PaddingTop(3).Text(
+                        "N° " + facture.Numero + " — émise le " +
+                        facture.DateEmission.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
+                    .FontColor(Gris);
+
+                colonne.Item().PaddingTop(14).Element(zone => Infos(zone,
+                    ("Client", reservation.Client.NomComplet),
+                    ("Téléphone", reservation.Client.Telephone),
+                    ("Réservation", reservation.Reference),
+                    ("Trajet", reservation.Voyage.VilleDepart.Nom + " → " + reservation.Voyage.VilleArrivee.Nom),
+                    ("Date du voyage", reservation.Voyage.DateDepart.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)),
+                    ("Passagers", reservation.Passagers.Count.ToString(CultureInfo.InvariantCulture))));
+
+                colonne.Item().PaddingTop(20).Text("Détail").FontSize(12).Bold().FontColor(IndigoFonce);
+                colonne.Item().PaddingTop(6).Element(zone =>
+                {
+                    zone.Table(table =>
+                    {
+                        table.ColumnsDefinition(colonnes =>
+                        {
+                            colonnes.RelativeColumn(4);
+                            colonnes.RelativeColumn(2);
+                        });
+
+                        table.Cell().Background(IndigoClair).Padding(6)
+                            .Text("Désignation").Bold().FontColor(IndigoFonce).FontSize(9);
+                        table.Cell().Background(IndigoClair).Padding(6).AlignRight()
+                            .Text("Montant").Bold().FontColor(IndigoFonce).FontSize(9);
+}
+}
+}
+}
+}
 }
