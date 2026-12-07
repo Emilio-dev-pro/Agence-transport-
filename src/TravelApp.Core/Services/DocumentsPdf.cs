@@ -208,7 +208,32 @@ public static class DocumentsPdf
                     });
 
                 colonne.Item().PaddingTop(4).AlignCenter()
-}
-}
-}
+                    .Text("Mode de paiement : " + colis.ModePaiement)
+                    .FontSize(thermique ? 7 : 8).FontColor(Gris);
+
+                if (colis.Statut == Constantes.ColisRecupere)
+                {
+                    colonne.Item().PaddingTop(4).AlignCenter()
+                        .Text("Remis à " + (colis.Receptionnaire ?? colis.DestinataireNomComplet) +
+                              " le " + colis.DateRemise?.ToString(
+                                  "dd/MM/yyyy à HH:mm", CultureInfo.InvariantCulture))
+                        .FontSize(thermique ? 7 : 8).FontColor(Gris);
+                }
+
+                colonne.Item().PaddingTop(8).Height(1).Background(GrisClair);
+
+                colonne.Item().PaddingTop(5).AlignCenter()
+                    .Text("Conservez ce reçu : il est exigé à la remise du colis.")
+                    .FontSize(thermique ? 7 : 8).FontColor(Gris);
+
+                colonne.Item().PaddingTop(2).AlignCenter()
+                    .Text("Voyage Pro")
+                    .FontSize(thermique ? 6 : 7).FontColor(Gris);
+            });
+        });
+    }
+
+    // ================= ANCIENS DOCUMENTS (réservations, finances) =================
+
+    public static byte[] Billet(Reservation reservation, string nomAgence)
 }
