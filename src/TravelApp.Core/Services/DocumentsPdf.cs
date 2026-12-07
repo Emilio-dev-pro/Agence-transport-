@@ -400,4 +400,76 @@ public static class DocumentsPdf
     // ================= RAPPORT JOURNALIER =================
 
     public static byte[] RapportJournalier(RapportJournalier rapport, string nomAgence)
+    {
+        var culture = CultureInfo.GetCultureInfo("fr-FR");
+
+        return Composer(nomAgence, conteneur =>
+        {
+            conteneur.Column(colonne =>
+            {
+                colonne.Item().Text("Rapport journalier")
+                    .FontSize(22).Bold().FontColor(IndigoFonce);
+
+                colonne.Item().PaddingTop(3)
+                    .Text("Journée du " + rapport.Jour.ToString("dddd dd MMMM yyyy", culture))
+                    .FontColor(Gris);
+
+                // ----- Les trois totaux -----
+                colonne.Item().PaddingTop(16).Row(ligne =>
+                {
+                    ligne.RelativeItem().Element(zone =>
+                        CarteTotal(zone, "Recettes", Argent(rapport.Recettes), "#047857"));
+
+                    ligne.ConstantItem(12);
+
+                    ligne.RelativeItem().Element(zone =>
+                        CarteTotal(zone, "Dépenses", Argent(rapport.Depenses), "#B91C1C"));
+
+                    ligne.ConstantItem(12);
+
+                    ligne.RelativeItem().Element(zone =>
+                        CarteTotal(zone, "Solde", Argent(rapport.Solde), IndigoFonce));
+                });
+
+                // ----- Billets -----
+                colonne.Item().PaddingTop(18)
+                    .Text($"Billets émis ({rapport.Billets.Count})")
+                    .FontSize(12).Bold().FontColor(IndigoFonce);
+
+                if (rapport.Billets.Count == 0)
+                {
+                    colonne.Item().PaddingTop(4).Text("Aucun billet ce jour.").FontColor(Gris);
+                }
+                else
+                {
+                    colonne.Item().PaddingTop(6).Element(zone => Tableau(zone,
+                        new[] { "Heure", "Numéro", "Passager", "Trajet", "Place", "Prix" },
+                        rapport.Billets.Select(b => new[]
+                        {
+                            b.DateEmission.ToString("HH:mm", CultureInfo.InvariantCulture),
+                            b.Numero,
+                            b.PassagerNomComplet,
+                            b.Trajet,
+                            b.NumeroPlace.ToString(CultureInfo.InvariantCulture),
+                            Argent(b.Statut == Constantes.BilletAnnule ? 0 : b.Prix),
+                        })));
+                }
+
+                // ----- Colis -----
+                colonne.Item().PaddingTop(18)
+                    .Text($"Colis enregistrés ({rapport.Colis.Count})")
+                    .FontSize(12).Bold().FontColor(IndigoFonce);
+
+                if (rapport.Colis.Count == 0)
+                {
+                    colonne.Item().PaddingTop(4).Text("Aucun colis ce jour.").FontColor(Gris);
+                }
+                else
+                {
+                    colonne.Item().PaddingTop(6).Element(zone => Tableau(zone,
+                        new[] { "Heure", "Suivi", "Expéditeur → Destinataire", "Trajet", "Poids", "Tarif" },
+}
+}
+}
+}
 }
