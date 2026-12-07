@@ -166,5 +166,36 @@ public class ServiceVoyages
             "Création voyage",
             "Voyage",
             voyage.Id,
+            $"{voyage.Reference} — {villeDepart.Nom} → {villeArrivee.Nom}");
+
+        // On relit le voyage avec ses villes pour l'afficher tout de suite.
+        return await _contexte.Voyages
+            .AsNoTracking()
+            .Include(v => v.VilleDepart)
+            .Include(v => v.VilleArrivee)
+            .Include(v => v.Vehicule)
+            .FirstAsync(v => v.Id == voyage.Id);
+    }
+
+    // Référence lisible du type V-20261206-001.
+    private async Task<string> CreerReferenceAsync()
+    {
+        var prefixe = $"V-{DateTime.Now:yyyyMMdd}-";
+        var nombre = await _contexte.Voyages.CountAsync(v => v.Reference.StartsWith(prefixe));
+        return prefixe + (nombre + 1).ToString("000");
+    }
+
+    public async Task SupprimerAsync(int voyageId)
+    {
+        var voyage = await _contexte.Voyages.FindAsync(voyageId);
+        if (voyage is null)
+        {
+            throw new InvalidOperationException("Voyage introuvable.");
+        }
+
+        // On refuse la suppression si des réservations existent.
+        if (await _contexte.Reservations.AnyAsync(r => r.VoyageId == voyageId))
+        {
+}
 }
 }
