@@ -108,8 +108,32 @@ public static class DocumentsPdf
                     {
                         ligne.RelativeItem()
                             .Text("PRIX PAYÉ").FontSize(thermique ? 7 : 9)
-}
-}
-}
-}
+                            .FontColor(Gris);
+                        ligne.RelativeItem().AlignRight()
+                            .Text(Argent(billet.Prix))
+                            .FontSize(thermique ? 12 : 15).Bold().FontColor(IndigoFonce);
+                    });
+
+                // ----- Pied -----
+                colonne.Item().PaddingTop(8).Height(1).Background(GrisClair);
+
+                colonne.Item().PaddingTop(5).AlignCenter()
+                    .Text("Présentez ce billet (ou son QR Code) à l'embarquement.")
+                    .FontSize(thermique ? 7 : 8).FontColor(Gris);
+
+                colonne.Item().PaddingTop(2).AlignCenter()
+                    .Text("Émis le " + billet.DateEmission.ToString(
+                        "dd/MM/yyyy à HH:mm", CultureInfo.InvariantCulture))
+                    .FontSize(thermique ? 6 : 7).FontColor(Gris);
+
+                colonne.Item().PaddingTop(2).AlignCenter()
+                    .Text("Voyage Pro — " + billet.Statut)
+                    .FontSize(thermique ? 6 : 7).FontColor(Gris);
+            });
+        });
+    }
+
+    // ================= REÇU DE COLIS =================
+
+    public static byte[] RecuColis(Colis colis, string nomAgence, FormatDocument format)
 }
