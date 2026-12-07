@@ -373,4 +373,31 @@ public static class DocumentsPdf
     }
 
     public static byte[] Notifications(IReadOnlyList<Notification> notifications, string nomAgence)
+    {
+        return Composer(nomAgence, conteneur =>
+        {
+            conteneur.Column(colonne =>
+            {
+                colonne.Item().Text("Notifications").FontSize(22).Bold().FontColor(IndigoFonce);
+                colonne.Item().PaddingTop(3).Text(
+                        notifications.Count.ToString(CultureInfo.InvariantCulture) +
+                        " notification(s) — liste complète")
+                    .FontColor(Gris);
+
+                colonne.Item().PaddingTop(16).Element(zone => Tableau(zone,
+                    new[] { "Date", "Module", "Notification", "Auteur" },
+                    notifications.Select(n => new[]
+                    {
+                        n.DateCreation.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+                        n.Module,
+                        n.Message,
+                        n.Auteur?.NomComplet ?? "—",
+                    })));
+            });
+        });
+    }
+
+    // ================= RAPPORT JOURNALIER =================
+
+    public static byte[] RapportJournalier(RapportJournalier rapport, string nomAgence)
 }
