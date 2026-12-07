@@ -37,4 +37,48 @@ public static class DocumentsPdf
     }
 
     // ================= BILLET DE VOYAGE (nouvelle billetterie) =================
+
+    public static byte[] BilletVoyage(Billet billet, string nomAgence, FormatDocument format)
+    {
+        var thermique = format == FormatDocument.Thermique80;
+        var qr = QrPng(billet.ContenuQr);
+
+        return ComposerTicket(nomAgence, format, zone =>
+        {
+            zone.Column(colonne =>
+            {
+                // ----- En-tête -----
+                colonne.Item().AlignCenter()
+                    .Text(NomAffiche(nomAgence)).FontSize(thermique ? 9 : 12)
+                    .Bold().FontColor(IndigoFonce);
+
+                colonne.Item().PaddingTop(2).AlignCenter()
+                    .Text("BILLET DE VOYAGE")
+                    .FontSize(thermique ? 8 : 10)
+                    .LetterSpacing(0.12f)
+                    .FontColor(Gris);
+
+                colonne.Item().PaddingTop(6).Height(2).Background(Indigo);
+
+                // ----- Trajet -----
+                colonne.Item().PaddingTop(10).AlignCenter()
+                    .Text(billet.Trajet)
+                    .FontSize(thermique ? 14 : 20)
+                    .Bold().FontColor(Texte);
+
+                colonne.Item().PaddingTop(2).AlignCenter()
+                    .Text(billet.Voyage.DateDepart.ToString(
+                        "dddd dd/MM/yyyy", CultureInfo.GetCultureInfo("fr-FR")))
+                    .FontSize(thermique ? 8 : 10)
+                    .FontColor(Gris);
+
+                // ----- QR Code -----
+                colonne.Item().PaddingTop(10).AlignCenter()
+                    .Width(thermique ? 34 : 42, Unit.Millimetre)
+                    .Image(qr);
+
+                colonne.Item().PaddingTop(4).AlignCenter()
+}
+}
+}
 }
