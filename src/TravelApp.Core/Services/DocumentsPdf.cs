@@ -236,4 +236,47 @@ public static class DocumentsPdf
     // ================= ANCIENS DOCUMENTS (réservations, finances) =================
 
     public static byte[] Billet(Reservation reservation, string nomAgence)
+    {
+        return Composer(nomAgence, conteneur =>
+        {
+            conteneur.Column(colonne =>
+            {
+                colonne.Item().Text("Billet de voyage").FontSize(22).Bold().FontColor(IndigoFonce);
+                colonne.Item().PaddingTop(3)
+                    .Text("Réservation " + reservation.Reference).FontColor(Gris);
+
+                colonne.Item().PaddingTop(18).Text(
+                        reservation.Voyage.VilleDepart.Nom + " → " +
+                        reservation.Voyage.VilleArrivee.Nom)
+                    .FontSize(16).Bold();
+
+                colonne.Item().PaddingTop(12).Element(zone => Infos(zone,
+                    ("Date de départ", reservation.Voyage.DateDepart.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)),
+                    ("Date d'arrivée prévue", reservation.Voyage.DateArrivee.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)),
+                    ("Voyage", reservation.Voyage.Reference),
+                    ("Client", reservation.Client.NomComplet + " — " + reservation.Client.Telephone),
+                    ("Statut", reservation.Statut)));
+
+                colonne.Item().PaddingTop(20).Text("Passagers").FontSize(12).Bold().FontColor(IndigoFonce);
+                colonne.Item().PaddingTop(6).Element(zone => Tableau(zone,
+                    new[] { "Place", "Nom", "Téléphone" },
+                    reservation.Passagers
+                        .OrderBy(p => p.NumeroPlace)
+                        .Select(p => new[]
+                        {
+                            p.NumeroPlace.ToString(CultureInfo.InvariantCulture),
+                            (p.Nom + " " + p.Prenom).Trim(),
+                            p.Telephone ?? "—",
+                        })));
+
+                colonne.Item().PaddingTop(20).Element(zone => Infos(zone,
+                    ("Montant total", Argent(reservation.MontantTotal)),
+                    ("Déjà payé", Argent(reservation.MontantPaye)),
+                    ("Reste à payer", Argent(reservation.Solde))));
+
+                colonne.Item().PaddingTop(24)
+                    .Text("Présentez ce billet au moment du départ.").Italic().FontColor(Gris);
+            });
+        });
+    }
 }
