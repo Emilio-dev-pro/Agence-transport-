@@ -78,6 +78,37 @@ public static class DocumentsPdf
                     .Image(qr);
 
                 colonne.Item().PaddingTop(4).AlignCenter()
+                    .Text(billet.Numero)
+                    .FontSize(thermique ? 10 : 11).Bold().FontColor(IndigoFonce);
+
+                colonne.Item().AlignCenter()
+                    .Text("Code : " + billet.CodeValidation)
+                    .FontSize(thermique ? 7 : 8).FontColor(Gris);
+
+                colonne.Item().PaddingTop(8).Height(1).Background(GrisClair);
+
+                // ----- Informations -----
+                colonne.Item().PaddingTop(6).Element(zoneInfos =>
+                    InfosCompactes(zoneInfos,
+                        ("Passager", billet.PassagerNomComplet),
+                        ("Téléphone", billet.Telephone ?? "—"),
+                        ("Pièce d'identité", billet.NumeroPiece ?? "—"),
+                        ("Départ", billet.Voyage.VilleDepart.Nom + " — " +
+                                   billet.Voyage.DateDepart.ToString("HH:mm")),
+                        ("Arrivée", billet.Voyage.VilleArrivee.Nom + " — " +
+                                    billet.Voyage.DateArrivee.ToString("HH:mm")),
+                        ("Bus", billet.Bus),
+                        ("Place", billet.NumeroPlace.ToString(CultureInfo.InvariantCulture)),
+                        ("Paiement", billet.ModePaiement)));
+
+                // ----- Prix -----
+                colonne.Item().PaddingTop(8)
+                    .Border(2).BorderColor(Indigo).Padding(thermique ? 6 : 9)
+                    .Row(ligne =>
+                    {
+                        ligne.RelativeItem()
+                            .Text("PRIX PAYÉ").FontSize(thermique ? 7 : 9)
+}
 }
 }
 }
