@@ -196,6 +196,14 @@ public class ServiceVoyages
         // On refuse la suppression si des réservations existent.
         if (await _contexte.Reservations.AnyAsync(r => r.VoyageId == voyageId))
         {
-}
-}
+            throw new InvalidOperationException(
+                "Impossible : des réservations existent pour ce voyage.");
+        }
+
+        _contexte.Voyages.Remove(voyage);
+        await _contexte.SaveChangesAsync();
+
+        await _journal.EnregistrerAsync(
+            "Suppression voyage", "Voyage", voyageId, voyage.Reference);
+    }
 }
