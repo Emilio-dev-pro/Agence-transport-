@@ -136,4 +136,48 @@ public static class DocumentsPdf
     // ================= REÇU DE COLIS =================
 
     public static byte[] RecuColis(Colis colis, string nomAgence, FormatDocument format)
+    {
+        var thermique = format == FormatDocument.Thermique80;
+        var qr = QrPng(colis.ContenuQr);
+
+        return ComposerTicket(nomAgence, format, zone =>
+        {
+            zone.Column(colonne =>
+            {
+                colonne.Item().AlignCenter()
+                    .Text(NomAffiche(nomAgence)).FontSize(thermique ? 9 : 12)
+                    .Bold().FontColor(IndigoFonce);
+
+                colonne.Item().PaddingTop(2).AlignCenter()
+                    .Text("REÇU DE COLIS")
+                    .FontSize(thermique ? 8 : 10)
+                    .LetterSpacing(0.12f)
+                    .FontColor(Gris);
+
+                colonne.Item().PaddingTop(6).Height(2).Background(Indigo);
+
+                colonne.Item().PaddingTop(8).AlignCenter()
+                    .Text(colis.Trajet)
+                    .FontSize(thermique ? 13 : 18)
+                    .Bold().FontColor(Texte);
+
+                colonne.Item().PaddingTop(4).AlignCenter()
+                    .Width(thermique ? 32 : 38, Unit.Millimetre)
+                    .Image(qr);
+
+                colonne.Item().PaddingTop(3).AlignCenter()
+                    .Text(colis.NumeroSuivi)
+                    .FontSize(thermique ? 10 : 12).Bold().FontColor(IndigoFonce);
+
+                colonne.Item().PaddingTop(8).Height(1).Background(GrisClair);
+
+                colonne.Item().PaddingTop(6).Text("EXPÉDITEUR")
+                    .FontSize(thermique ? 7 : 8).Bold().FontColor(Indigo);
+                colonne.Item().PaddingTop(2).Element(zoneInfos =>
+                    InfosCompactes(zoneInfos,
+                        ("Nom", colis.ExpediteurNomComplet),
+                        ("Téléphone", colis.TelephoneExpediteur)));
+}
+}
+}
 }
