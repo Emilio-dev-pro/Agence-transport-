@@ -568,4 +568,39 @@ public static class DocumentsPdf
         string nomAgence,
         FormatDocument format,
         Action<IContainer> contenu)
+    {
+        var document = Document.Create(conteneur =>
+        {
+            conteneur.Page(page =>
+            {
+                if (format == FormatDocument.Thermique80)
+                {
+                    page.ContinuousSize(80, Unit.Millimetre);
+                    page.Margin(4, Unit.Millimetre);
+                    page.DefaultTextStyle(style => style.FontSize(8).FontColor(Texte));
+                }
+                else
+                {
+                    page.Size(PageSizes.A5);
+                    page.Margin(10, Unit.Millimetre);
+                    page.DefaultTextStyle(style => style.FontSize(10).FontColor(Texte));
+                }
+
+                page.Content().Element(zone => contenu(zone));
+
+                if (format == FormatDocument.A5)
+                {
+                    page.Footer().AlignCenter()
+                        .Text(NomAffiche(nomAgence) + " — document généré le " +
+                              DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture))
+                        .FontSize(7).FontColor(Gris);
+                }
+            });
+        });
+
+        return document.GeneratePdf();
+    }
+
+    // QR Code en PNG, encodé avec le contenu du billet ou du colis.
+    private static byte[] QrPng(string contenu)
 }
