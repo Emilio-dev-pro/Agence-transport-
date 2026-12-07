@@ -177,6 +177,37 @@ public static class DocumentsPdf
                     InfosCompactes(zoneInfos,
                         ("Nom", colis.ExpediteurNomComplet),
                         ("Téléphone", colis.TelephoneExpediteur)));
+
+                colonne.Item().PaddingTop(7).Text("DESTINATAIRE")
+                    .FontSize(thermique ? 7 : 8).Bold().FontColor(Indigo);
+                colonne.Item().PaddingTop(2).Element(zoneInfos =>
+                    InfosCompactes(zoneInfos,
+                        ("Nom", colis.DestinataireNomComplet),
+                        ("Téléphone", colis.TelephoneDestinataire)));
+
+                colonne.Item().PaddingTop(7).Element(zoneInfos =>
+                    InfosCompactes(zoneInfos,
+                        ("Description", colis.Description),
+                        ("Catégorie", colis.Categorie),
+                        ("Poids", colis.PoidsKg.ToString("0.##", CultureInfo.InvariantCulture) + " kg"),
+                        ("Bus", colis.Bus),
+                        ("Statut", colis.Statut),
+                        ("Enregistré le", colis.DateEnregistrement.ToString(
+                            "dd/MM/yyyy à HH:mm", CultureInfo.InvariantCulture))));
+
+                colonne.Item().PaddingTop(8)
+                    .Border(2).BorderColor(Indigo).Padding(thermique ? 6 : 9)
+                    .Row(ligne =>
+                    {
+                        ligne.RelativeItem()
+                            .Text("TARIF PAYÉ").FontSize(thermique ? 7 : 9)
+                            .FontColor(Gris);
+                        ligne.RelativeItem().AlignRight()
+                            .Text(Argent(colis.Tarif))
+                            .FontSize(thermique ? 12 : 15).Bold().FontColor(IndigoFonce);
+                    });
+
+                colonne.Item().PaddingTop(4).AlignCenter()
 }
 }
 }
