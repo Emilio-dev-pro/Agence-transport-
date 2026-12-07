@@ -317,9 +317,24 @@ public static class DocumentsPdf
                             .Text("Désignation").Bold().FontColor(IndigoFonce).FontSize(9);
                         table.Cell().Background(IndigoClair).Padding(6).AlignRight()
                             .Text("Montant").Bold().FontColor(IndigoFonce).FontSize(9);
-}
-}
-}
-}
-}
+
+                        table.Cell().BorderBottom(1).BorderColor(GrisClair).Padding(6).Text(
+                            "Transport " + reservation.Voyage.VilleDepart.Nom + " → " +
+                            reservation.Voyage.VilleArrivee.Nom + " (" +
+                            reservation.Passagers.Count.ToString(CultureInfo.InvariantCulture) + " place(s))");
+                        table.Cell().BorderBottom(1).BorderColor(GrisClair).Padding(6).AlignRight()
+                            .Text(Argent(reservation.MontantTotal));
+                    });
+                });
+
+                colonne.Item().PaddingTop(20).Element(zone => Infos(zone,
+                    ("Total", Argent(reservation.MontantTotal)),
+                    ("Déjà payé", Argent(reservation.MontantPaye)),
+                    ("Solde", Argent(reservation.Solde)),
+                    ("Statut", facture.Statut)));
+            });
+        });
+    }
+
+    public static byte[] Recu(Recu recu, string nomAgence)
 }
