@@ -93,5 +93,17 @@ public class ServiceTableauDeBord
             .OrderByDescending(r => r.DateReservation)
             .Take(5)
             .ToListAsync();
-}
+
+        return new DonneesTableauDeBord
+        {
+            ReservationsDuJour = reservationsDuJour,
+            RecettesDuJour = recettesDuJour,
+            BilletsDuJour = billetsDuJour.Count,
+            ColisDuJour = colisDuJour.Count,
+            VoyagesActifs = voyagesActifs,
+            SoldesEnAttente = soldesEnAttente,
+            ProchainsVoyages = prochainsVoyages,
+            DernieresReservations = dernieresReservations,
+        };
+    }
 }
