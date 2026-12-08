@@ -603,4 +603,41 @@ public static class DocumentsPdf
 
     // QR Code en PNG, encodé avec le contenu du billet ou du colis.
     private static byte[] QrPng(string contenu)
+    {
+        using var generateur = new QRCodeGenerator();
+        using var donnees = generateur.CreateQrCode(contenu, QRCodeGenerator.ECCLevel.M);
+        var code = new PngByteQRCode(donnees);
+        return code.GetGraphic(12);
+    }
+
+    private static string NomAffiche(string nomAgence)
+    {
+        return string.IsNullOrWhiteSpace(nomAgence) ? "Voyage Pro" : nomAgence;
+    }
+
+    private static void EnTete(IContainer zone, string nomAgence)
+    {
+        zone.Column(colonne =>
+        {
+            colonne.Item().Row(ligne =>
+            {
+                ligne.RelativeItem()
+                    .Text(NomAffiche(nomAgence))
+                    .FontSize(18).Bold().FontColor(IndigoFonce);
+                ligne.ConstantItem(210).AlignRight()
+                    .Text("Agence de voyage — gestion des réservations")
+                    .FontSize(8).FontColor(Gris);
+            });
+
+            colonne.Item().PaddingTop(6).Height(2).Background(Indigo);
+        });
+    }
+
+    private static void PiedDePage(IContainer zone)
+    {
+        zone.Column(colonne =>
+        {
+            colonne.Item().Height(1).Background(GrisClair);
+}
+}
 }
