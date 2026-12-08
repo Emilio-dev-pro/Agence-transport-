@@ -173,5 +173,26 @@ public static class GenerateurDocuments
                     .note { margin-top: 26px; color: #5A6672; font-style: italic; }
                     footer { margin-top: 34px; color: #8A95A0; font-size: 10px; text-align: center; }
                 </style>
-}
+            </head>
+            <body>
+                <header>
+                    <div class="logo">{{Html(nomAgence)}}</div>
+                    <div class="sous">Agence de voyage — gestion des réservations</div>
+                </header>
+                {{corps}}
+                <footer>Document généré par TravelAPP — {{DateTime.Now:dd/MM/yyyy HH:mm}}</footer>
+            </body>
+            </html>
+            """;
+    }
+
+    private static string Html(string texte)
+    {
+        return WebUtility.HtmlEncode(texte);
+    }
+
+    private static string Argent(decimal montant)
+    {
+        return montant.ToString("N0") + " FCFA";
+    }
 }
