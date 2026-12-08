@@ -92,4 +92,12 @@ public class ServiceRapportsJournaliers
 
     // Prépare le PDF du rapport journalier, sans l'ouvrir.
     public async Task<byte[]> PdfAsync(DateTime jour)
+    {
+        var rapport = await ConstruireAsync(jour);
+        var nomAgence = await NomAgenceAsync();
+
+        return DocumentsPdf.RapportJournalier(rapport, nomAgence);
+    }
+
+    private async Task<string> NomAgenceAsync()
 }
