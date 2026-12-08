@@ -638,6 +638,106 @@ public static class DocumentsPdf
         zone.Column(colonne =>
         {
             colonne.Item().Height(1).Background(GrisClair);
-}
-}
+
+            colonne.Item().PaddingTop(6).Row(ligne =>
+            {
+                ligne.RelativeItem()
+                    .Text("Document généré par Voyage Pro — " +
+                          DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture))
+                    .FontSize(8).FontColor(Gris);
+
+                ligne.ConstantItem(90).AlignRight().Text(texte =>
+                {
+                    texte.Span("Page ").FontSize(8).FontColor(Gris);
+                    texte.CurrentPageNumber().FontSize(8).FontColor(Gris);
+                    texte.Span(" / ").FontSize(8).FontColor(Gris);
+                    texte.TotalPages().FontSize(8).FontColor(Gris);
+                });
+            });
+        });
+    }
+
+    // Deux colonnes « libellé / valeur » compactes, pour les tickets.
+    private static void InfosCompactes(IContainer zone, params (string Libelle, string Valeur)[] lignes)
+    {
+        zone.Table(table =>
+        {
+            table.ColumnsDefinition(colonnes =>
+            {
+                colonnes.RelativeColumn(2);
+                colonnes.RelativeColumn(3);
+            });
+
+            foreach (var (libelle, valeur) in lignes)
+            {
+                table.Cell().PaddingVertical(2).PaddingRight(4)
+                    .Text(libelle).FontSize(7).FontColor(Gris);
+                table.Cell().PaddingVertical(2)
+                    .Text(string.IsNullOrWhiteSpace(valeur) ? "—" : valeur)
+                    .FontSize(8).SemiBold();
+            }
+        });
+    }
+
+    // Deux colonnes « libellé / valeur » avec une ligne de séparation.
+    private static void Infos(IContainer zone, params (string Libelle, string Valeur)[] lignes)
+    {
+        zone.Table(table =>
+        {
+            table.ColumnsDefinition(colonnes =>
+            {
+                colonnes.RelativeColumn(2);
+                colonnes.RelativeColumn(3);
+            });
+
+            foreach (var (libelle, valeur) in lignes)
+            {
+                table.Cell().BorderBottom(1).BorderColor(GrisClair).PaddingVertical(5).PaddingRight(8)
+                    .Text(libelle).FontColor(Gris);
+                table.Cell().BorderBottom(1).BorderColor(GrisClair).PaddingVertical(5)
+                    .Text(string.IsNullOrWhiteSpace(valeur) ? "—" : valeur).SemiBold();
+            }
+        });
+    }
+
+    // Un tableau simple : entêtes colorés, lignes alternées.
+    private static void Tableau(IContainer zone, string[] entetes, IEnumerable<string[]> lignes)
+    {
+        zone.Table(table =>
+        {
+            table.ColumnsDefinition(colonnes =>
+            {
+                for (var i = 0; i < entetes.Length; i++)
+                {
+                    colonnes.RelativeColumn();
+                }
+            });
+
+            foreach (var entete in entetes)
+            {
+                table.Cell().Background(IndigoClair).Padding(6)
+                    .Text(entete).Bold().FontColor(IndigoFonce).FontSize(9);
+            }
+
+            var alternee = false;
+            foreach (var ligne in lignes)
+            {
+                foreach (var cellule in ligne)
+                {
+                    table.Cell()
+                        .Background(alternee ? "#FAFBFE" : "#FFFFFF")
+                        .BorderBottom(1).BorderColor(GrisClair)
+                        .Padding(6)
+                        .Text(string.IsNullOrWhiteSpace(cellule) ? "—" : cellule);
+                }
+
+                alternee = !alternee;
+            }
+        });
+    }
+
+    private static string Argent(decimal montant)
+    {
+        return montant.ToString("N0", CultureInfo.GetCultureInfo("fr-FR")) + " FCFA";
+    }
 }
