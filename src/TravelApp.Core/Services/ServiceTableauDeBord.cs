@@ -20,3 +20,30 @@ public class DonneesTableauDeBord
 
 // Calcule les statistiques réelles à partir de la base.
 public class ServiceTableauDeBord
+{
+    private readonly ContexteTravel _contexte;
+
+    public ServiceTableauDeBord(ContexteTravel contexte)
+    {
+        _contexte = contexte;
+    }
+
+    public async Task<DonneesTableauDeBord> ChargerAsync()
+    {
+        var maintenant = DateTime.Now;
+        var debutJour = maintenant.Date;
+        var finJour = debutJour.AddDays(1);
+
+        var reservationsDuJour = await _contexte.Reservations
+            .AsNoTracking()
+            .CountAsync(r => r.DateReservation >= debutJour &&
+                             r.DateReservation < finJour);
+
+        var paiementsDuJour = await _contexte.Paiements
+            .AsNoTracking()
+            .Where(p => p.DatePaiement >= debutJour && p.DatePaiement < finJour)
+            .ToListAsync();
+
+        var recettesDuJour = paiementsDuJour.Sum(p =>
+}
+}
