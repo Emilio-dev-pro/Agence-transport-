@@ -117,4 +117,47 @@ public static class GenerateurDocuments
 
         return Page(nomAgence, "Reçu " + recu.Numero, corps);
     }
+
+    private static string Page(string nomAgence, string titre, string corps)
+    {
+        return $$"""
+            <!DOCTYPE html>
+            <html lang="fr">
+            <head>
+                <meta charset="utf-8">
+                <title>{{Html(titre)}}</title>
+                <style>
+                    @page { size: A4; margin: 18mm; }
+                    * { box-sizing: border-box; }
+                    body {
+                        font-family: "Segoe UI", Arial, sans-serif;
+                        color: #121820;
+                        margin: 0;
+                        font-size: 13px;
+                    }
+                    header {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        border-bottom: 3px solid #0FA9BE;
+                        padding-bottom: 10px;
+                        margin-bottom: 24px;
+                    }
+                    header .logo { font-size: 22px; font-weight: bold; color: #0B3B46; }
+                    header .sous { color: #5A6672; font-size: 12px; }
+                    h1 { font-size: 22px; margin: 0 0 4px; color: #0B3B46; }
+                    h2 { font-size: 18px; margin: 18px 0 10px; }
+                    h3 { font-size: 14px; margin: 18px 0 8px; }
+                    .reference { color: #5A6672; margin: 0 0 16px; }
+                    table { width: 100%; border-collapse: collapse; }
+                    table.infos { margin: 14px 0; }
+                    table.infos td { padding: 5px 0; border-bottom: 1px solid #E1E6EB; }
+                    table.infos td:first-child { color: #5A6672; width: 42%; }
+                    table.liste { margin: 10px 0 18px; }
+                    table.liste th, table.liste td {
+                        text-align: left;
+                        padding: 8px;
+                        border-bottom: 1px solid #E1E6EB;
+}
+}
 }
