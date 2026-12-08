@@ -45,5 +45,38 @@ public class ServiceTableauDeBord
             .ToListAsync();
 
         var recettesDuJour = paiementsDuJour.Sum(p =>
+            p.Type == Constantes.Remboursement ? -p.Montant : p.Montant);
+
+        var billetsDuJour = await _contexte.Billets
+            .AsNoTracking()
+            .Where(b => b.DateEmission >= debutJour && b.DateEmission < finJour &&
+                        b.Statut != Constantes.BilletAnnule)
+            .ToListAsync();
+
+        var colisDuJour = await _contexte.Colis
+            .AsNoTracking()
+            .Where(c => c.DateEnregistrement >= debutJour &&
+                        c.DateEnregistrement < finJour)
+            .ToListAsync();
+
+        recettesDuJour += billetsDuJour.Sum(b => b.Prix) + colisDuJour.Sum(c => c.Tarif);
+
+        var voyagesActifs = await _contexte.Voyages
+            .AsNoTracking()
+            .CountAsync(v => v.Statut == Constantes.VoyagePublie &&
+                             v.DateDepart >= maintenant);
+
+        // Soldes restant à encaisser sur les réservations non annulées.
+        var reservationsEnCours = await _contexte.Reservations
+            .AsNoTracking()
+            .Include(r => r.Paiements)
+            .Where(r => r.Statut != Constantes.ReservationAnnulee)
+            .ToListAsync();
+
+        var soldesEnAttente = reservationsEnCours.Sum(r => r.Solde);
+
+        var prochainsVoyages = await _contexte.Voyages
+            .AsNoTracking()
+            .Include(v => v.VilleDepart)
 }
 }
