@@ -78,5 +78,20 @@ public class ServiceTableauDeBord
         var prochainsVoyages = await _contexte.Voyages
             .AsNoTracking()
             .Include(v => v.VilleDepart)
+            .Include(v => v.VilleArrivee)
+            .Where(v => v.Statut == Constantes.VoyagePublie &&
+                        v.DateDepart >= maintenant)
+            .OrderBy(v => v.DateDepart)
+            .Take(5)
+            .ToListAsync();
+
+        var dernieresReservations = await _contexte.Reservations
+            .AsNoTracking()
+            .Include(r => r.Client)
+            .Include(r => r.Voyage).ThenInclude(v => v.VilleDepart)
+            .Include(r => r.Voyage).ThenInclude(v => v.VilleArrivee)
+            .OrderByDescending(r => r.DateReservation)
+            .Take(5)
+            .ToListAsync();
 }
 }
