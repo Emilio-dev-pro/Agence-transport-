@@ -87,4 +87,34 @@ public static class GenerateurDocuments
 
         return Page(nomAgence, "Facture " + facture.Numero, corps);
     }
+
+    public static string RecuDocument(Recu recu, string nomAgence)
+    {
+        var paiement = recu.Paiement;
+        var reservation = paiement.Reservation;
+        var estRemboursement = paiement.Type == Constantes.Remboursement;
+
+        var corps = $"""
+            <h1>{(estRemboursement ? "Reçu de remboursement" : "Reçu de paiement")}</h1>
+            <p class="reference">N° {Html(recu.Numero)} — {recu.DateEmission:dd/MM/yyyy HH:mm}</p>
+
+            <table class="infos">
+                <tr><td>Reçu de</td><td>{Html(reservation.Client.NomComplet)}</td></tr>
+                <tr><td>Réservation</td><td>{Html(reservation.Reference)}</td></tr>
+                <tr><td>Trajet</td><td>{Html(reservation.Voyage.VilleDepart.Nom)} → {Html(reservation.Voyage.VilleArrivee.Nom)}</td></tr>
+                <tr><td>Mode</td><td>{Html(paiement.ModePaiement)}</td></tr>
+                <tr><td>Référence</td><td>{Html(paiement.Reference ?? "—")}</td></tr>
+            </table>
+
+            <p class="montant">{(estRemboursement ? "Montant remboursé" : "Montant reçu")} : {Argent(recu.Montant)}</p>
+
+            <table class="infos">
+                <tr><td>Total de la réservation</td><td>{Argent(reservation.MontantTotal)}</td></tr>
+                <tr><td>Déjà payé</td><td>{Argent(reservation.MontantPaye)}</td></tr>
+                <tr><td>Reste à payer</td><td>{Argent(reservation.Solde)}</td></tr>
+            </table>
+            """;
+
+        return Page(nomAgence, "Reçu " + recu.Numero, corps);
+    }
 }
