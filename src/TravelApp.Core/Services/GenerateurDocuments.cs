@@ -158,6 +158,20 @@ public static class GenerateurDocuments
                         text-align: left;
                         padding: 8px;
                         border-bottom: 1px solid #E1E6EB;
-}
+                    }
+                    table.liste th { background: #F2F6F8; color: #33404C; }
+                    .droite { text-align: right; }
+                    .montant {
+                        font-size: 18px;
+                        font-weight: bold;
+                        color: #0B3B46;
+                        border: 2px solid #0FA9BE;
+                        border-radius: 8px;
+                        padding: 12px 16px;
+                        margin: 18px 0;
+                    }
+                    .note { margin-top: 26px; color: #5A6672; font-style: italic; }
+                    footer { margin-top: 34px; color: #8A95A0; font-size: 10px; text-align: center; }
+                </style>
 }
 }
