@@ -58,5 +58,38 @@ public class ServiceRapportsJournaliers
             .ToListAsync();
 
         var depenses = await _contexte.Depenses
-}
+            .AsNoTracking()
+            .Where(d => d.DateDepense >= debut && d.DateDepense < fin)
+            .OrderBy(d => d.DateDepense)
+            .ToListAsync();
+
+        var reservations = await _contexte.Reservations
+            .AsNoTracking()
+            .CountAsync(r => r.DateReservation >= debut && r.DateReservation < fin);
+
+        var recettes = paiements.Sum(p =>
+            p.Type == Constantes.Remboursement ? -p.Montant : p.Montant);
+
+        recettes += billets
+            .Where(b => b.Statut != Constantes.BilletAnnule)
+            .Sum(b => b.Prix);
+
+        recettes += colis.Sum(c => c.Tarif);
+
+        var totalDepenses = depenses.Sum(d => d.Montant);
+
+        return new RapportJournalier(
+            debut,
+            recettes,
+            totalDepenses,
+            recettes - totalDepenses,
+            reservations,
+            billets,
+            colis,
+            paiements,
+            depenses);
+    }
+
+    // Prépare le PDF du rapport journalier, sans l'ouvrir.
+    public async Task<byte[]> PdfAsync(DateTime jour)
 }
