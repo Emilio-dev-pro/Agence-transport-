@@ -27,4 +27,36 @@ public class ServiceRapportsJournaliers
     {
         _contexte = contexte;
     }
+
+    public async Task<RapportJournalier> ConstruireAsync(DateTime jour)
+    {
+        var debut = jour.Date;
+        var fin = debut.AddDays(1);
+
+        var billets = await _contexte.Billets
+            .AsNoTracking()
+            .Include(b => b.Voyage).ThenInclude(v => v.VilleDepart)
+            .Include(b => b.Voyage).ThenInclude(v => v.VilleArrivee)
+            .Include(b => b.Voyage).ThenInclude(v => v.Vehicule)
+            .Where(b => b.DateEmission >= debut && b.DateEmission < fin)
+            .OrderBy(b => b.DateEmission)
+            .ToListAsync();
+
+        var colis = await _contexte.Colis
+            .AsNoTracking()
+            .Include(c => c.VilleDepart)
+            .Include(c => c.VilleArrivee)
+            .Where(c => c.DateEnregistrement >= debut && c.DateEnregistrement < fin)
+            .OrderBy(c => c.DateEnregistrement)
+            .ToListAsync();
+
+        var paiements = await _contexte.Paiements
+            .AsNoTracking()
+            .Include(p => p.Reservation).ThenInclude(r => r.Client)
+            .Where(p => p.DatePaiement >= debut && p.DatePaiement < fin)
+            .OrderBy(p => p.DatePaiement)
+            .ToListAsync();
+
+        var depenses = await _contexte.Depenses
+}
 }
