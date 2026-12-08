@@ -49,4 +49,42 @@ public static class GenerateurDocuments
 
         return Page(nomAgence, "Billet " + reservation.Reference, corps);
     }
+
+    public static string Facture(Facture facture, string nomAgence)
+    {
+        var reservation = facture.Reservation;
+
+        var corps = $"""
+            <h1>Facture</h1>
+            <p class="reference">N° {Html(facture.Numero)} — émise le {facture.DateEmission:dd/MM/yyyy}</p>
+
+            <table class="infos">
+                <tr><td>Client</td><td>{Html(reservation.Client.NomComplet)}</td></tr>
+                <tr><td>Téléphone</td><td>{Html(reservation.Client.Telephone)}</td></tr>
+                <tr><td>Réservation</td><td>{Html(reservation.Reference)}</td></tr>
+                <tr><td>Trajet</td><td>{Html(reservation.Voyage.VilleDepart.Nom)} → {Html(reservation.Voyage.VilleArrivee.Nom)}</td></tr>
+                <tr><td>Date du voyage</td><td>{reservation.Voyage.DateDepart:dd/MM/yyyy HH:mm}</td></tr>
+                <tr><td>Passagers</td><td>{reservation.Passagers.Count}</td></tr>
+            </table>
+
+            <table class="liste">
+                <thead><tr><th>Désignation</th><th class="droite">Montant</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>Transport {Html(reservation.Voyage.VilleDepart.Nom)} → {Html(reservation.Voyage.VilleArrivee.Nom)} ({reservation.Passagers.Count} place(s))</td>
+                        <td class="droite">{Argent(reservation.MontantTotal)}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table class="infos">
+                <tr><td>Total</td><td><strong>{Argent(reservation.MontantTotal)}</strong></td></tr>
+                <tr><td>Déjà payé</td><td>{Argent(reservation.MontantPaye)}</td></tr>
+                <tr><td>Solde</td><td>{Argent(reservation.Solde)}</td></tr>
+                <tr><td>Statut</td><td>{Html(facture.Statut)}</td></tr>
+            </table>
+            """;
+
+        return Page(nomAgence, "Facture " + facture.Numero, corps);
+    }
 }
