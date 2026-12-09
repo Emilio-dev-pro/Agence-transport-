@@ -1,12 +1,87 @@
 <UserControl x:Class="AgenceBus.App.Views.Admin.VillesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Propriétaire : Membre 3. TODO : construire cet écran. -->
-    <!-- Rôle : Liste des villes et placement sur la carte par clic -->
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
-        <TextBlock Text="Villes"
-                   FontSize="20"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center" />
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="Gestion des Villes"
+                   Style="{StaticResource TitrePageStyle}" />
+
+        <!-- Bloc ajout rapide -->
+        <Border Grid.Row="1"
+                Style="{StaticResource CarteStyle}"
+                Margin="0,0,0,16">
+            <WrapPanel VerticalAlignment="Center">
+                <StackPanel Margin="0,0,12,0" Width="190">
+                    <TextBlock Text="Nom de la ville" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding NomVille, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource ChampTexteStyle}" />
+                </StackPanel>
+
+                <StackPanel Margin="0,0,12,0" Width="170">
+                    <TextBlock Text="Région" Margin="0,0,0,4" />
+                    <ComboBox ItemsSource="{Binding RegionsDisponibles}"
+                              SelectedItem="{Binding Region}"
+                              Padding="6"
+                              FontSize="14" />
+                </StackPanel>
+
+                <StackPanel Margin="0,0,12,0" Width="130">
+                    <TextBlock Text="Statut" Margin="0,0,0,4" />
+                    <ComboBox ItemsSource="{Binding StatutsDisponibles}"
+                              SelectedItem="{Binding StatutSelectionne}"
+                              Padding="6"
+                              FontSize="14" />
+                </StackPanel>
+
+                <Button Content="Ajouter"
+                        Command="{Binding AjouterVilleCommand}"
+                        Style="{StaticResource BoutonPrimaireStyle}"
+                        VerticalAlignment="Bottom"
+                        Margin="0,0,8,0" />
+
+                <Button Content="Actualiser"
+                        Command="{Binding ActualiserCommand}"
+                        VerticalAlignment="Bottom"
+                        Padding="12,8" />
+
+                <TextBlock Text="{Binding MessageStatut}"
+                           Foreground="{StaticResource PinceauTexteSecondaire}"
+                           VerticalAlignment="Center"
+                           Margin="12,0,0,0" />
+            </WrapPanel>
+        </Border>
+
+        <!-- Liste des villes -->
+        <Border Grid.Row="2" Style="{StaticResource CarteStyle}">
+            <DataGrid ItemsSource="{Binding VillesListe}"
+                      SelectedItem="{Binding VilleSelectionnee}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserAddRows="False"
+                      RowHeight="34"
+                      FontSize="14">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Ville" Binding="{Binding NomVille}" Width="*" />
+                    <DataGridTextColumn Header="Région" Binding="{Binding Region}" Width="*" />
+                    <DataGridTemplateColumn Header="Statut" Width="140">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Statut}"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0"
+                                           Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
     </Grid>
 </UserControl>

@@ -1,13 +1,23 @@
 using System.Windows;
+using System.Windows.Controls;
+using AgenceBus.App.ViewModels;
 
-namespace AgenceBus.App.Views;
-
-// Propriétaire : Membre 3
-// Rôle : Premier écran : nom d'utilisateur et mot de passe
-public partial class LoginWindow : Window
+namespace AgenceBus.App.Views
 {
-    public LoginWindow()
+    public partial class LoginWindow : Window
     {
-        InitializeComponent();
+        public LoginWindow()
+        {
+            InitializeComponent();
+            DataContext = new LoginViewModel();
+        }
+
+        private void MotDePasseBox_PasswordChanged(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is LoginViewModel vm && sender is PasswordBox pb)
+            {
+                vm.MotDePasse = pb.Password;
+            }
+        }
     }
 }

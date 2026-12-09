@@ -1,13 +1,12 @@
 using System.Windows.Controls;
 
-namespace AgenceBus.App.Views.Admin;
-
-// Propriétaire : Membre 3
-// Rôle : Liste des chauffeurs, permis, état
-public partial class ChauffeursView : UserControl
+namespace AgenceBus.App.Views.Admin
 {
-    public ChauffeursView()
+    public partial class ChauffeursView : UserControl
     {
-        InitializeComponent();
+        public ChauffeursView()
+        {
+            InitializeComponent();
+        }
     }
 }

@@ -1,12 +1,99 @@
 ﻿<Window x:Class="AgenceBus.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:AgenceBus.App"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        xmlns:adminVm="clr-namespace:AgenceBus.App.ViewModels.Admin"
+        xmlns:adminViews="clr-namespace:AgenceBus.App.Views.Admin"
+        Title="AgenceBus - Gestion d'Agence de Voyage en Bus"
+        Height="720" Width="1150"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource PinceauFond}">
 
+        <Window.Resources>
+        <DataTemplate DataType="{x:Type adminVm:BusViewModel}">
+            <adminViews:BusView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type adminVm:ChauffeursViewModel}">
+    <adminViews:ChauffeursView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type adminVm:PersonnelViewModel}">
+    <adminViews:PersonnelView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type adminVm:VillesViewModel}">
+    <adminViews:VillesView />
+</DataTemplate>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="56" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Barre supérieure -->
+        <Border Grid.Row="0" Grid.ColumnSpan="2"
+                Background="{StaticResource PinceauPrimaire}"
+                Padding="16,0">
+            <DockPanel LastChildFill="False">
+                <TextBlock Text="AGENCE DE VOYAGE EN BUS"
+                           Foreground="White"
+                           FontSize="16"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           DockPanel.Dock="Left" />
+
+                <Button Content="Déconnexion"
+                        Command="{Binding DeconnexionCommand}"
+                        DockPanel.Dock="Right"
+                        VerticalAlignment="Center"
+                        Padding="12,6"
+                        Background="White"
+                        Foreground="{StaticResource PinceauPrimaire}"
+                        FontWeight="SemiBold"
+                        BorderThickness="0"
+                        Cursor="Hand" />
+
+                <TextBlock Foreground="White"
+                           VerticalAlignment="Center"
+                           DockPanel.Dock="Right"
+                           Margin="0,0,16,0">
+                    <Run Text="{Binding NomUtilisateurConnecte}" FontWeight="SemiBold" />
+                    <Run Text=" (" />
+                    <Run Text="{Binding RoleActuel}" />
+                    <Run Text=")" />
+                </TextBlock>
+            </DockPanel>
+        </Border>
+
+        <!-- Menu latéral gauche -->
+        <Border Grid.Row="1" Grid.Column="0"
+                Background="{StaticResource PinceauSurface}"
+                BorderBrush="#E5E7EB"
+                BorderThickness="0,0,1,0"
+                Padding="10">
+            <ItemsControl ItemsSource="{Binding Menus}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Content="{Binding Titre}"
+                                Command="{Binding DataContext.SelectionnerMenuCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding CleEcran}"
+                                Margin="0,0,0,6"
+                                Padding="12,10"
+                                HorizontalContentAlignment="Left"
+                                Background="Transparent"
+                                Foreground="{StaticResource PinceauTexte}"
+                                BorderThickness="0"
+                                Cursor="Hand" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <!-- Zone principale -->
+        <Border Grid.Row="1" Grid.Column="1" Padding="20">
+            <ContentControl Content="{Binding CurrentViewModel}" />
+        </Border>
     </Grid>
 </Window>

@@ -1,5 +1,6 @@
-﻿using System.Text;
-using System.Windows;
+﻿using System.Windows;
+using AgenceBus.App.ViewModels;
+using System.Text;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
@@ -9,15 +10,14 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 
-namespace AgenceBus.App;
-
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
-public partial class MainWindow : Window
+namespace AgenceBus.App
 {
-    public MainWindow()
+    public partial class MainWindow : Window
     {
-        InitializeComponent();
+        public MainWindow(string nomUtilisateur = "admin", string role = "Admin")
+        {
+            InitializeComponent();
+            DataContext = new MainViewModel(nomUtilisateur, role);
+        }
     }
 }
