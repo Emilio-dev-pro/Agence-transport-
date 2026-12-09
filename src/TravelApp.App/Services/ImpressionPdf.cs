@@ -58,6 +58,20 @@ public static class ImpressionPdf
             // Le fichier est déjà ouvert dans une visionneuse : on en crée un autre.
             chemin = Path.Combine(
                 dossier,
-}
+                nomFichier + "-" + DateTime.Now.ToString("HHmmss") + ".pdf");
+
+            File.WriteAllBytes(chemin, contenu);
+        }
+
+        return chemin;
+    }
+
+    private static void Ouvrir(string cheminPdf)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(cheminPdf) { UseShellExecute = true });
+        }
+        catch (Exception)
 }
 }
