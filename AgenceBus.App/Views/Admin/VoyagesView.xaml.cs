@@ -1,13 +1,12 @@
 using System.Windows.Controls;
 
-namespace AgenceBus.App.Views.Admin;
-
-// Propriétaire : Membre 3
-// Rôle : Liste filtrable des voyages, création et modification
-public partial class VoyagesView : UserControl
+namespace AgenceBus.App.Views.Admin
 {
-    public VoyagesView()
+    public partial class VoyagesView : UserControl
     {
-        InitializeComponent();
+        public VoyagesView()
+        {
+            InitializeComponent();
+        }
     }
 }

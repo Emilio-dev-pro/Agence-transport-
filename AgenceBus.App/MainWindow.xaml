@@ -3,6 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:adminVm="clr-namespace:AgenceBus.App.ViewModels.Admin"
         xmlns:adminViews="clr-namespace:AgenceBus.App.Views.Admin"
+        xmlns:resVm="clr-namespace:AgenceBus.App.ViewModels.Reservation"
+        xmlns:resViews="clr-namespace:AgenceBus.App.Views.Reservation"
+        xmlns:payVm="clr-namespace:AgenceBus.App.ViewModels.Paiement"
+        xmlns:payViews="clr-namespace:AgenceBus.App.Views.Paiement"
         Title="AgenceBus - Gestion d'Agence de Voyage en Bus"
         Height="720" Width="1150"
         WindowStartupLocation="CenterScreen"
@@ -20,6 +24,30 @@
 </DataTemplate>
 <DataTemplate DataType="{x:Type adminVm:VillesViewModel}">
     <adminViews:VillesView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type adminVm:TrajetsViewModel}">
+    <adminViews:TrajetsView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type adminVm:VoyagesViewModel}">
+    <adminViews:VoyagesView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type adminVm:DashboardViewModel}">
+    <adminViews:DashboardView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type resVm:VoyagesDisponiblesViewModel}">
+    <resViews:VoyagesDisponiblesView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type resVm:NouvelleReservationViewModel}">
+    <resViews:NouvelleReservationView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type resVm:MesReservationsViewModel}">
+    <resViews:MesReservationsView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type payVm:EncaissementViewModel}">
+    <payViews:EncaissementView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type payVm:ClotureCaisseViewModel}">
+    <payViews:ClotureCaisseView />
 </DataTemplate>
     </Window.Resources>
     <Grid>

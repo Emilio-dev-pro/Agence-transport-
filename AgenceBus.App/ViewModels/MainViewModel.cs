@@ -119,6 +119,46 @@ if (cleEcran == "Villes")
     _navigationService.NavigateTo(new Admin.VillesViewModel());
     return;
 }
+if (cleEcran == "Trajets")
+{
+    _navigationService.NavigateTo(new Admin.TrajetsViewModel());
+    return;
+}
+if (cleEcran == "Voyages")
+{
+    _navigationService.NavigateTo(new Admin.VoyagesViewModel());
+    return;
+}
+if (cleEcran == "Dashboard")
+{
+    _navigationService.NavigateTo(new Admin.DashboardViewModel());
+    return;
+}
+if (cleEcran == "VoyagesDisponibles")
+{
+    _navigationService.NavigateTo(new Reservation.VoyagesDisponiblesViewModel());
+    return;
+}
+if (cleEcran == "NouvelleReservation")
+{
+    _navigationService.NavigateTo(new Reservation.NouvelleReservationViewModel());
+    return;
+}
+if (cleEcran == "MesReservations")
+{
+    _navigationService.NavigateTo(new Reservation.MesReservationsViewModel());
+    return;
+}
+if (cleEcran == "Encaissement")
+{
+    _navigationService.NavigateTo(new Paiement.EncaissementViewModel());
+    return;
+}
+if (cleEcran == "ClotureCaisse")
+{
+    _navigationService.NavigateTo(new Paiement.ClotureCaisseViewModel());
+    return;
+}
 
     // Pour les autres écrans pas encore créés :
     _navigationService.NavigateTo(null);

@@ -1,12 +1,116 @@
-<UserControl x:Class="AgenceBus.App.Views.Paiements.ClotureCaisseView"
+<UserControl x:Class="AgenceBus.App.Views.Paiement.ClotureCaisseView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Propriétaire : Membre 3. TODO : construire cet écran. -->
-    <!-- Rôle : Clôture de caisse du jour pour le caissier connecté -->
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
-        <TextBlock Text="Ma clôture de caisse"
-                   FontSize="20"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center" />
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="Clôture de caisse"
+                   Style="{StaticResource TitrePageStyle}" />
+
+        <!-- Cartes de synthèse -->
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,16">
+            <Border Style="{StaticResource CarteStyle}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="Total encaissé"
+                               Foreground="{StaticResource PinceauTexteSecondaire}"
+                               FontSize="13" />
+                    <TextBlock Text="{Binding TotalGeneral, StringFormat={}{0} FCFA}"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CarteStyle}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="Mobile Money"
+                               Foreground="{StaticResource PinceauTexteSecondaire}"
+                               FontSize="13" />
+                    <TextBlock Text="{Binding TotalMobileMoney, StringFormat={}{0} FCFA}"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CarteStyle}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="Écart espèces"
+                               Foreground="{StaticResource PinceauTexteSecondaire}"
+                               FontSize="13" />
+                    <TextBlock Text="{Binding EcartEspeces, StringFormat={}{0} FCFA}"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CarteStyle}">
+                <StackPanel>
+                    <TextBlock Text="Statut caisse"
+                               Foreground="{StaticResource PinceauTexteSecondaire}"
+                               FontSize="13" />
+                    <TextBlock Text="{Binding StatutCloture}"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Répartition par mode -->
+        <Border Grid.Row="2" Style="{StaticResource CarteStyle}" Margin="0,0,0,16">
+            <DataGrid ItemsSource="{Binding ResumeParMode}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserAddRows="False"
+                      RowHeight="34"
+                      FontSize="14">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Mode de paiement" Binding="{Binding ModePaiement}" Width="*" />
+                    <DataGridTextColumn Header="Opérations" Binding="{Binding NombreOperations}" Width="140" />
+                    <DataGridTextColumn Header="Montant total" Binding="{Binding MontantTotal}" Width="160" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- Formulaire clôture -->
+        <Border Grid.Row="3" Style="{StaticResource CarteStyle}">
+            <WrapPanel VerticalAlignment="Center">
+                <StackPanel Margin="0,0,12,0" Width="170">
+                    <TextBlock Text="Espèces comptées" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding MontantEspecesCompte, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource ChampTexteStyle}" />
+                </StackPanel>
+
+                <StackPanel Margin="0,0,12,0" Width="260">
+                    <TextBlock Text="Observation / commentaire" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding CommentaireCloture, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource ChampTexteStyle}" />
+                </StackPanel>
+
+                <Button Content="Clôturer la caisse"
+                        Command="{Binding CloturerCaisseCommand}"
+                        Style="{StaticResource BoutonPrimaireStyle}"
+                        VerticalAlignment="Bottom"
+                        Margin="0,0,8,0" />
+
+                <Button Content="Actualiser"
+                        Command="{Binding ActualiserCommand}"
+                        VerticalAlignment="Bottom"
+                        Padding="12,8"
+                        Margin="0,0,12,0" />
+
+                <TextBlock Text="{Binding MessageStatut}"
+                           Foreground="{StaticResource PinceauTexteSecondaire}"
+                           VerticalAlignment="Center" />
+            </WrapPanel>
+        </Border>
     </Grid>
 </UserControl>
