@@ -100,4 +100,13 @@ public class ServiceRapportsJournaliers
     }
 
     private async Task<string> NomAgenceAsync()
+    {
+        var parametre = await _contexte.Parametres
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Cle == Constantes.ParametreNomAgence);
+
+        return string.IsNullOrWhiteSpace(parametre?.Valeur)
+            ? "Voyage Pro"
+            : parametre!.Valeur;
+    }
 }
