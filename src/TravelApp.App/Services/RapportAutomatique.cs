@@ -49,6 +49,19 @@ public class RapportAutomatique : BackgroundService
 
             var service = portee.ServiceProvider
                 .GetRequiredService<ServiceRapportsJournaliers>();
-}
-}
+
+            var pdf = await service.PdfAsync(jour);
+
+            var chemin = ImpressionPdf.EnregistrerSansOuvrir(
+                pdf,
+                "Rapport-" + jour.ToString("yyyy-MM-dd"));
+
+            _journal.LogInformation("Rapport journalier créé : {Chemin}", chemin);
+        }
+        catch (Exception ex)
+        {
+            // Une erreur ici ne doit pas arrêter l'application.
+            _journal.LogWarning(ex, "Impossible de créer le rapport journalier du {Jour}.", jour);
+        }
+    }
 }
