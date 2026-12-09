@@ -73,5 +73,14 @@ public static class ImpressionPdf
             Process.Start(new ProcessStartInfo(cheminPdf) { UseShellExecute = true });
         }
         catch (Exception)
-}
+        {
+            // Aucune visionneuse PDF associée : on montre au moins le dossier.
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = "/select,\"" + cheminPdf + "\"",
+                UseShellExecute = true,
+            });
+        }
+    }
 }
