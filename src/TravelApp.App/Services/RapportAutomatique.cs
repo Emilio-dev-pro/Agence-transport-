@@ -27,6 +27,28 @@ public class RapportAutomatique : BackgroundService
         {
             var maintenant = DateTime.Now;
             var prochainMinuit = maintenant.Date.AddDays(1);
+
+            try
+            {
+                await Task.Delay(prochainMinuit - maintenant, arret);
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+
+            await CreerRapportAsync(DateTime.Today.AddDays(-1));
+        }
+    }
+
+    private async Task CreerRapportAsync(DateTime jour)
+    {
+        try
+        {
+            using var portee = _portees.CreateScope();
+
+            var service = portee.ServiceProvider
+                .GetRequiredService<ServiceRapportsJournaliers>();
 }
 }
 }
