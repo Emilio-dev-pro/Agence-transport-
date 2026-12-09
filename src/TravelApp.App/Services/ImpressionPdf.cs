@@ -27,4 +27,37 @@ public static class ImpressionPdf
     }
 
     // Enregistre un PDF sans l'ouvrir (rapport automatique de minuit).
+    public static string EnregistrerSansOuvrir(byte[] contenu, string nomFichier)
+    {
+        return Enregistrer(contenu, nomFichier, DossierRapports);
+    }
+
+    private static string Enregistrer(
+        byte[] contenu,
+        string nomFichier,
+        string? dossier = null)
+    {
+        dossier ??= DossierDocuments;
+
+        Directory.CreateDirectory(dossier);
+
+        // On évite les caractères interdits dans les noms de fichiers.
+        foreach (var interdit in Path.GetInvalidFileNameChars())
+        {
+            nomFichier = nomFichier.Replace(interdit, '-');
+        }
+
+        var chemin = Path.Combine(dossier, nomFichier + ".pdf");
+
+        try
+        {
+            File.WriteAllBytes(chemin, contenu);
+        }
+        catch (IOException)
+        {
+            // Le fichier est déjà ouvert dans une visionneuse : on en crée un autre.
+            chemin = Path.Combine(
+                dossier,
+}
+}
 }
