@@ -1,6 +1,18 @@
 // Propriétaire : Membre 1
-// Fichier : AgenceBus.Core/Models/Tarif.cs
-// Rôle : Entité : Table Tarif (prix par trajet et par type de bus)
-//
-// TODO : à implémenter par le propriétaire (voir le plan du projet,
-// docs/Plan_Projet_Agence_Voyage_Bus.txt).
+// Table Tarif : prix TTC d'un trajet pour un type de bus.
+// Un seul tarif par (TrajetId, TypeBus). Le prix est COPIÉ dans le voyage à sa
+// création : changer un tarif ne modifie pas les voyages existants.
+
+using AgenceBus.Core.Enums;
+
+namespace AgenceBus.Core.Models;
+
+public class Tarif
+{
+    public int Id { get; set; }
+    public int TrajetId { get; set; }
+    public TypeBus TypeBus { get; set; }
+    public decimal Prix { get; set; }
+
+    public Trajet Trajet { get; set; } = null!;
+}
