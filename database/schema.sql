@@ -191,3 +191,88 @@ CREATE TABLE IF NOT EXISTS Voyage (
         CHECK (DateHeureArriveePrevue > DateHeureDepart),
     CONSTRAINT CK_Voyage_PrixPositif CHECK (PrixUnitaire > 0)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+
+-- =============================================================================
+-- CLIENTS ET RÉSERVATIONS
+-- =============================================================================
+
+-- La personne qui réserve et paie (peut aussi être l'un des passagers).
+-- Pas d'unicité sur la CNI : une faute de frappe ne doit pas bloquer une
+-- vente. Les index servent à la recherche par le caissier.
+CREATE TABLE IF NOT EXISTS Client (
+    Id          INT           NOT NULL AUTO_INCREMENT,
+    NomComplet  VARCHAR(150)  NOT NULL,
+    Telephone   VARCHAR(30)   NOT NULL,
+    NumeroCNI   VARCHAR(50)   NOT NULL,
+    PRIMARY KEY (Id),
+    KEY IX_Client_NumeroCNI (NumeroCNI),
+    KEY IX_Client_Telephone (Telephone),
+    KEY IX_Client_NomComplet (NomComplet)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- UN voyage, UN client, un ou plusieurs passagers. Reference = RES-AAAA-NNNN.
+-- UtilisateurId = caissier de réservation. DateExpiration = limite de
+-- paiement (l'index (Statut, DateExpiration) sert à ExpirationService).
+-- UQ_Reservation_IdVoyage n'ajoute aucune contrainte réelle (Id est déjà
+-- unique) : il permet à Passager de vérifier que son VoyageId est bien celui
+-- de sa réservation (clé étrangère composée plus bas).
+CREATE TABLE IF NOT EXISTS Reservation (
+    Id              INT            NOT NULL AUTO_INCREMENT,
+    Reference       VARCHAR(20)    NOT NULL,
+    ClientId        INT            NOT NULL,
+    VoyageId        INT            NOT NULL,
+    NbPassagers     INT            NOT NULL,
+    MontantTotal    DECIMAL(12,2)  NOT NULL,
+    Statut          ENUM('EnAttentePaiement', 'Payee', 'Annulee', 'Expiree')
+                                   NOT NULL DEFAULT 'EnAttentePaiement',
+    UtilisateurId   INT            NOT NULL,
+    DateCreation    DATETIME       NOT NULL,
+    DateExpiration  DATETIME       NOT NULL,
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_Reservation_Reference (Reference),
+    UNIQUE KEY UQ_Reservation_IdVoyage (Id, VoyageId),
+    KEY IX_Reservation_StatutExpiration (Statut, DateExpiration),
+    CONSTRAINT FK_Reservation_Client FOREIGN KEY (ClientId)
+        REFERENCES Client (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT FK_Reservation_Voyage FOREIGN KEY (VoyageId)
+        REFERENCES Voyage (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT FK_Reservation_Utilisateur FOREIGN KEY (UtilisateurId)
+        REFERENCES Utilisateur (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT CK_Reservation_NbPassagers CHECK (NbPassagers > 0),
+    CONSTRAINT CK_Reservation_Montant CHECK (MontantTotal >= 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- Une personne qui voyage, avec SON siège.
+--
+-- PROTECTION CONTRE LA DOUBLE VENTE D'UN SIÈGE :
+--   UNIQUE (VoyageId, SiegeOccupe)
+--   * réservation active  : SiegeOccupe = NumeroSiege -> siège bloqué
+--   * annulée ou expirée  : SiegeOccupe = NULL        -> siège libéré
+--   MySQL accepte plusieurs NULL dans un index unique. Si deux caissiers
+--   valident le même siège en même temps, la base refuse le second
+--   (erreur 1062) et l'application affiche "Ce siège vient d'être réservé,
+--   choisissez-en un autre".
+-- NumeroSiege garde toujours le siège d'origine (historique). La vérification
+-- "siège <= capacité du bus" est faite par ReservationService.
+CREATE TABLE IF NOT EXISTS Passager (
+    Id             INT           NOT NULL AUTO_INCREMENT,
+    ReservationId  INT           NOT NULL,
+    VoyageId       INT           NOT NULL,
+    NomComplet     VARCHAR(150)  NOT NULL,
+    Telephone      VARCHAR(30)   NOT NULL,
+    NumeroCNI      VARCHAR(50)   NOT NULL,
+    NumeroSiege    INT           NOT NULL,
+    SiegeOccupe    INT           NULL,
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_Passager_VoyageSiege (VoyageId, SiegeOccupe),
+    KEY IX_Passager_Reservation (ReservationId, VoyageId),
+    CONSTRAINT FK_Passager_Reservation FOREIGN KEY (ReservationId, VoyageId)
+        REFERENCES Reservation (Id, VoyageId)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT FK_Passager_Voyage FOREIGN KEY (VoyageId)
+        REFERENCES Voyage (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT CK_Passager_SiegePositif CHECK (NumeroSiege > 0),
+    CONSTRAINT CK_Passager_SiegeOccupe
+        CHECK (SiegeOccupe IS NULL OR SiegeOccupe = NumeroSiege)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
