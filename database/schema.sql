@@ -276,3 +276,90 @@ CREATE TABLE IF NOT EXISTS Passager (
     CONSTRAINT CK_Passager_SiegeOccupe
         CHECK (SiegeOccupe IS NULL OR SiegeOccupe = NumeroSiege)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+
+-- =============================================================================
+-- FACTURES, PAIEMENTS, REÇUS
+-- =============================================================================
+
+-- Émise par le caissier de réservation avec la réservation (une seule par
+-- réservation). Numero = FAC-AAAA-NNNN. Jamais modifiée : en cas d'erreur,
+-- Statut = 'Annulee'. Les tarifs sont TTC : MontantHT et MontantTaxe en sont
+-- déduits avec TauxTaxe (en %), et HT + taxe = TTC exactement.
+-- ContenuPdf peut être NULL le temps de générer le PDF dans la transaction.
+-- UQ_Facture_IdReservation : sert à la clé étrangère composée de Paiement.
+CREATE TABLE IF NOT EXISTS Facture (
+    Id             INT            NOT NULL AUTO_INCREMENT,
+    Numero         VARCHAR(20)    NOT NULL,
+    ReservationId  INT            NOT NULL,
+    UtilisateurId  INT            NOT NULL,
+    DateEmission   DATETIME       NOT NULL,
+    MontantHT      DECIMAL(12,2)  NOT NULL,
+    TauxTaxe       DECIMAL(5,2)   NOT NULL DEFAULT 0,
+    MontantTaxe    DECIMAL(12,2)  NOT NULL DEFAULT 0,
+    MontantTTC     DECIMAL(12,2)  NOT NULL,
+    Statut         ENUM('Emise', 'Annulee') NOT NULL DEFAULT 'Emise',
+    ContenuPdf     LONGBLOB       NULL,
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_Facture_Numero (Numero),
+    UNIQUE KEY UQ_Facture_ReservationId (ReservationId),
+    UNIQUE KEY UQ_Facture_IdReservation (Id, ReservationId),
+    CONSTRAINT FK_Facture_Reservation FOREIGN KEY (ReservationId)
+        REFERENCES Reservation (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT FK_Facture_Utilisateur FOREIGN KEY (UtilisateurId)
+        REFERENCES Utilisateur (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT CK_Facture_TauxTaxe CHECK (TauxTaxe >= 0 AND TauxTaxe <= 100),
+    CONSTRAINT CK_Facture_Montants
+        CHECK (MontantHT >= 0 AND MontantTaxe >= 0
+               AND MontantTTC = MontantHT + MontantTaxe)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- Paiement COMPLET d'une réservation : un seul par réservation. La clé
+-- étrangère composée (FactureId, ReservationId) garantit que la facture payée
+-- est bien celle de la réservation. Mobile Money exige une référence de
+-- transaction. "Montant = total de la facture" est vérifié par
+-- PaiementService.
+CREATE TABLE IF NOT EXISTS Paiement (
+    Id                    INT            NOT NULL AUTO_INCREMENT,
+    ReservationId         INT            NOT NULL,
+    FactureId             INT            NOT NULL,
+    UtilisateurId         INT            NOT NULL,
+    Montant               DECIMAL(12,2)  NOT NULL,
+    Mode                  ENUM('Especes', 'MobileMoney') NOT NULL,
+    ReferenceTransaction  VARCHAR(100)   NULL,
+    DatePaiement          DATETIME       NOT NULL,
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_Paiement_ReservationId (ReservationId),
+    KEY IX_Paiement_FactureReservation (FactureId, ReservationId),
+    KEY IX_Paiement_UtilisateurDate (UtilisateurId, DatePaiement),
+    CONSTRAINT FK_Paiement_Reservation FOREIGN KEY (ReservationId)
+        REFERENCES Reservation (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT FK_Paiement_Facture FOREIGN KEY (FactureId, ReservationId)
+        REFERENCES Facture (Id, ReservationId)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT FK_Paiement_Utilisateur FOREIGN KEY (UtilisateurId)
+        REFERENCES Utilisateur (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT CK_Paiement_MontantPositif CHECK (Montant > 0),
+    CONSTRAINT CK_Paiement_ReferenceMobileMoney
+        CHECK (Mode = 'Especes'
+               OR (ReferenceTransaction IS NOT NULL
+                   AND TRIM(ReferenceTransaction) <> ''))
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- Preuve du paiement : un seul reçu par paiement. Numero = REC-AAAA-NNNN.
+-- Jamais modifié. UtilisateurId = caissier de paiement.
+CREATE TABLE IF NOT EXISTS Recu (
+    Id             INT          NOT NULL AUTO_INCREMENT,
+    Numero         VARCHAR(20)  NOT NULL,
+    PaiementId     INT          NOT NULL,
+    UtilisateurId  INT          NOT NULL,
+    DateEmission   DATETIME     NOT NULL,
+    ContenuPdf     LONGBLOB     NULL,
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_Recu_Numero (Numero),
+    UNIQUE KEY UQ_Recu_PaiementId (PaiementId),
+    CONSTRAINT FK_Recu_Paiement FOREIGN KEY (PaiementId)
+        REFERENCES Paiement (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT FK_Recu_Utilisateur FOREIGN KEY (UtilisateurId)
+        REFERENCES Utilisateur (Id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
