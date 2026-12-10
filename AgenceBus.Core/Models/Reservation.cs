@@ -28,4 +28,10 @@ public class Reservation
     public Voyage Voyage { get; set; } = null!;
     public Utilisateur Utilisateur { get; set; } = null!;
     public ICollection<Passager> Passagers { get; set; } = new List<Passager>();
+
+    // Créée avec la réservation (même transaction)
+    public Facture? Facture { get; set; }
+
+    // Null tant que la réservation n'est pas payée
+    public Paiement? Paiement { get; set; }
 }
