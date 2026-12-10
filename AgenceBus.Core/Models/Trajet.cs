@@ -17,6 +17,7 @@ public class Trajet
     public Ville VilleArrivee { get; set; } = null!;
     public ICollection<ArretTrajet> Arrets { get; set; } = new List<ArretTrajet>();
     public ICollection<Tarif> Tarifs { get; set; } = new List<Tarif>();
+    public ICollection<Voyage> Voyages { get; set; } = new List<Voyage>();
 
     // Non stocké : "Ville A -> Ville B" (villes chargées avec Include)
     public string Libelle => $"{VilleDepart?.Nom} -> {VilleArrivee?.Nom}";

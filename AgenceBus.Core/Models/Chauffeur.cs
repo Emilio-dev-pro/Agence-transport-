@@ -16,4 +16,5 @@ public class Chauffeur
     public StatutChauffeur Statut { get; set; } = StatutChauffeur.Actif;
 
     public Personnel Personnel { get; set; } = null!;
+    public ICollection<Voyage> Voyages { get; set; } = new List<Voyage>();
 }
