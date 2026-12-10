@@ -1,10 +1,253 @@
+================================================================================
+  INSTALLATION DE MYSQL SUR LE PC HÔTE - GUIDE PAS À PAS
+================================================================================
 Propriétaire : Membre 1
-Guide d'installation de MySQL sur le PC hôte (à écrire) :
-  1. Installer MySQL Server 8.x
-  2. Activer l'accès réseau (bind-address = 0.0.0.0)
-  3. Créer les bases agence_bus et agence_bus_test (utf8mb4)
-  4. Exécuter schema.sql puis seed.sql
-  5. Créer un utilisateur par membre (membre1..membre4) avec tous les droits
-  6. Ouvrir le port 3306 dans le pare-feu Windows (réseau privé)
-  7. Donner une adresse IP fixe au PC hôte
-  8. Tester la connexion depuis un autre PC
+
+Le PC hôte héberge la base commune. Les 4 applications s'y connectent par le
+réseau local (port 3306). Il doit être allumé quand l'équipe travaille.
+
+Les commandes PowerShell sont à lancer dans un PowerShell "Exécuter en tant
+qu'administrateur" quand c'est indiqué (ADMIN).
+
+Exemple utilisé dans ce guide : PC hôte = 192.168.1.10, réseau 192.168.1.x.
+Remplacez par vos vraies valeurs (étape 6).
+
+
+--------------------------------------------------------------------------------
+ÉTAPE 1 - INSTALLER MYSQL SERVER 8.4 (LTS)
+--------------------------------------------------------------------------------
+Option A (ligne de commande) :
+    winget install Oracle.MySQL
+
+Option B (installateur) :
+    https://dev.mysql.com/downloads/mysql/  -> Windows (x86, 64-bit), MSI
+
+Facultatif, pour voir les tables et exécuter les scripts avec la souris :
+    MySQL Workbench : https://dev.mysql.com/downloads/workbench/
+
+Les programmes sont installés dans :
+    C:\Program Files\MySQL\MySQL Server 8.4\bin
+
+
+--------------------------------------------------------------------------------
+ÉTAPE 2 - CONFIGURER LE SERVEUR (MySQL Configurator)
+--------------------------------------------------------------------------------
+Avec winget, MySQL est installé mais PAS configuré (aucun service). Lancez :
+    C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql_configurator.exe
+(il s'ouvre aussi tout seul à la fin de l'installateur MSI)
+
+Dans l'assistant :
+  - Type and Networking :
+      Config Type .......... Development Computer (ou Server Computer)
+      TCP/IP ............... coché, Port 3306
+      "Open Windows Firewall ports for network access" : coché
+  - Accounts and Roles :
+      Mot de passe root .... choisissez-en un SOLIDE et notez-le en lieu sûr
+                             (il n'est JAMAIS mis dans Git ni dans
+                             appsettings.local.json : seuls membre1..4 servent
+                             à l'application)
+  - Windows Service :
+      "Configure MySQL Server as a Windows Service" : coché
+      Nom du service ....... MySQL84
+      "Start the MySQL Server at System Startup" : coché
+  - Cliquez sur Execute, puis Finish.
+
+Vérification (PowerShell) :
+    Get-Service MySQL84
+  -> Status doit être "Running".
+
+Pratique : ajoutez le dossier bin au PATH pour taper "mysql" partout (ADMIN) :
+    [Environment]::SetEnvironmentVariable("Path", $env:Path + ";C:\Program Files\MySQL\MySQL Server 8.4\bin", "Machine")
+  (fermez et rouvrez PowerShell ensuite)
+
+
+--------------------------------------------------------------------------------
+ÉTAPE 3 - AUTORISER LES CONNEXIONS DU RÉSEAU (bind-address)
+--------------------------------------------------------------------------------
+Fichier de configuration :
+    C:\ProgramData\MySQL\MySQL Server 8.4\my.ini
+(C:\ProgramData est un dossier caché : tapez le chemin dans l'Explorateur)
+
+Ouvrez-le avec le Bloc-notes en ADMIN. Dans la section [mysqld], cherchez
+"bind-address" :
+  - s'il n'existe pas : rien à faire (MySQL 8.4 écoute déjà sur le réseau) ;
+  - s'il vaut 127.0.0.1 : remplacez la ligne par
+        bind-address = 0.0.0.0
+    puis redémarrez le service (ADMIN) :
+        Restart-Service MySQL84
+
+Vérification : la ligne doit montrer 0.0.0.0:3306 (ou [::]:3306)
+    netstat -an | findstr 3306
+
+
+--------------------------------------------------------------------------------
+ÉTAPE 4 - CRÉER LES BASES ET LES TABLES
+--------------------------------------------------------------------------------
+Deux bases :
+  agence_bus ........ données communes, démo et présentation finale
+  agence_bus_test ... pour expérimenter et casser sans gêner les autres
+
+Dans PowerShell, placez-vous dans le dossier du dépôt, puis :
+
+    mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS agence_bus CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE IF NOT EXISTS agence_bus_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+Puis les tables, dans CHAQUE base (PowerShell ne connaît pas "<", d'où
+"Get-Content ... |"). La PREMIÈRE ligne est indispensable : sans elle,
+Windows PowerShell 5.1 envoie le texte en ASCII et les accents deviennent
+"?" (ex. "Yaound?" dans seed.sql). Elle vaut pour toute la fenêtre
+PowerShell ouverte :
+
+    $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+    Get-Content database\schema.sql -Raw -Encoding UTF8 | mysql -u root -p --default-character-set=utf8mb4 agence_bus
+    Get-Content database\schema.sql -Raw -Encoding UTF8 | mysql -u root -p --default-character-set=utf8mb4 agence_bus_test
+
+Puis les données de démonstration (database/seed.sql, membre 4), de la même
+façon, quand elles sont prêtes.
+
+Avec MySQL Workbench : File > Open SQL Script > schema.sql, choisir la base
+(double-clic dans la liste à gauche), puis l'éclair (Execute).
+
+Vérification : 18 tables dans chaque base.
+    mysql -u root -p -e "SELECT table_schema, COUNT(*) FROM information_schema.tables WHERE table_schema LIKE 'agence_bus%' GROUP BY table_schema;"
+
+Remarque : sous Windows, MySQL enregistre les noms de tables en minuscules
+(personnel, reservation...). C'est normal : les noms ne tiennent pas compte
+des majuscules sous Windows, et tous les PC de l'équipe sont sous Windows.
+
+schema.sql ne supprime jamais rien : le relancer sur une base existante ne
+fait rien. Les comptes de l'application (admin, caissiers) ne sont PAS créés
+ici : c'est DbInitializer qui le fait au premier démarrage (mot de passe
+haché).
+
+
+--------------------------------------------------------------------------------
+ÉTAPE 5 - CRÉER UN UTILISATEUR MYSQL PAR MEMBRE
+--------------------------------------------------------------------------------
+Chaque membre a son propre utilisateur, avec tous les droits sur les deux
+bases (et seulement celles-là). Connectez-vous en root :
+    mysql -u root -p
+
+Puis collez (en changeant les mots de passe et le réseau 192.168.1.%) :
+
+    CREATE USER IF NOT EXISTS 'membre1'@'192.168.1.%' IDENTIFIED BY 'MotDePasse1!';
+    CREATE USER IF NOT EXISTS 'membre2'@'192.168.1.%' IDENTIFIED BY 'MotDePasse2!';
+    CREATE USER IF NOT EXISTS 'membre3'@'192.168.1.%' IDENTIFIED BY 'MotDePasse3!';
+    CREATE USER IF NOT EXISTS 'membre4'@'192.168.1.%' IDENTIFIED BY 'MotDePasse4!';
+
+    GRANT ALL PRIVILEGES ON agence_bus.*      TO 'membre1'@'192.168.1.%', 'membre2'@'192.168.1.%', 'membre3'@'192.168.1.%', 'membre4'@'192.168.1.%';
+    GRANT ALL PRIVILEGES ON agence_bus_test.* TO 'membre1'@'192.168.1.%', 'membre2'@'192.168.1.%', 'membre3'@'192.168.1.%', 'membre4'@'192.168.1.%';
+
+    -- Le membre dont le PC EST l'hôte se connecte en local : ajoutez-lui
+    -- aussi un compte @'localhost' (exemple pour membre1) :
+    CREATE USER IF NOT EXISTS 'membre1'@'localhost' IDENTIFIED BY 'MotDePasse1!';
+    GRANT ALL PRIVILEGES ON agence_bus.*      TO 'membre1'@'localhost';
+    GRANT ALL PRIVILEGES ON agence_bus_test.* TO 'membre1'@'localhost';
+
+    exit
+
+'192.168.1.%' = n'importe quel PC du réseau local 192.168.1.x. N'utilisez pas
+'%' (tout Internet) : le serveur n'a besoin d'être joignable que du réseau
+local. Communiquez à chacun SON mot de passe en privé (jamais dans Git).
+
+
+--------------------------------------------------------------------------------
+ÉTAPE 6 - ADRESSE IP FIXE POUR LE PC HÔTE
+--------------------------------------------------------------------------------
+Sinon l'adresse peut changer au redémarrage et plus personne ne se connecte.
+
+1. Trouver l'adresse actuelle :
+       ipconfig
+   -> "Adresse IPv4" de la carte Wi-Fi ou Ethernet (ex. 192.168.1.10).
+2. Solution recommandée : dans l'interface du routeur / box, "Réservation
+   DHCP" (ou "Bail statique") de cette adresse pour le PC hôte.
+   Sinon : Paramètres Windows > Réseau et Internet > (Wi-Fi ou Ethernet) >
+   Propriétés du matériel > Attribution IP > Modifier > Manuel : saisir
+   l'adresse, le masque (255.255.255.0), la passerelle et le DNS (ceux
+   affichés par ipconfig).
+
+
+--------------------------------------------------------------------------------
+ÉTAPE 7 - OUVRIR LE PORT 3306 DANS LE PARE-FEU (réseau privé)
+--------------------------------------------------------------------------------
+Le réseau doit être déclaré "Privé" (ADMIN) :
+    Get-NetConnectionProfile
+    Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -NetworkCategory Private
+  (remplacez "Wi-Fi" par le nom affiché, ex. "Ethernet")
+
+Si la case pare-feu de l'étape 2 n'a pas été cochée, créez la règle (ADMIN) :
+    New-NetFirewallRule -DisplayName "MySQL 3306 (AgenceBus)" -Direction Inbound -Protocol TCP -LocalPort 3306 -Profile Private -Action Allow
+
+
+--------------------------------------------------------------------------------
+ÉTAPE 8 - TESTER DEPUIS UN AUTRE PC
+--------------------------------------------------------------------------------
+Sur le PC d'un autre membre (même réseau) :
+
+1. Le port répond ?
+       Test-NetConnection 192.168.1.10 -Port 3306
+   -> "TcpTestSucceeded : True". Sinon : revoir étapes 3, 6 et 7.
+
+2. La connexion fonctionne ? (si MySQL est installé sur ce PC aussi)
+       mysql -h 192.168.1.10 -u membre2 -p agence_bus -e "SHOW TABLES;"
+   -> la liste des 18 tables.
+
+3. Dans le projet, chaque membre copie
+       AgenceBus.App\appsettings.example.json
+   en
+       AgenceBus.App\appsettings.local.json
+   et y met SON utilisateur et SON mot de passe :
+       { "ConnectionStrings": { "AgenceBus":
+         "Server=192.168.1.10;Port=3306;Database=agence_bus;User=membre2;Password=...;" } }
+   appsettings.local.json est ignoré par Git : il ne doit JAMAIS être publié.
+   Pour travailler sur la base de test : Database=agence_bus_test.
+
+
+--------------------------------------------------------------------------------
+RECRÉER LA BASE DE TEST À ZÉRO
+--------------------------------------------------------------------------------
+Uniquement agence_bus_test (JAMAIS agence_bus, qui contient les données
+communes) :
+
+    $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+    mysql -u root -p -e "DROP DATABASE IF EXISTS agence_bus_test; CREATE DATABASE agence_bus_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+    Get-Content database\schema.sql -Raw -Encoding UTF8 | mysql -u root -p --default-character-set=utf8mb4 agence_bus_test
+    Get-Content database\seed.sql   -Raw -Encoding UTF8 | mysql -u root -p --default-character-set=utf8mb4 agence_bus_test
+
+Les droits des utilisateurs membre1..4 sont conservés (ils portent sur le nom
+de la base).
+
+
+--------------------------------------------------------------------------------
+QUAND LE SCHÉMA CHANGE
+--------------------------------------------------------------------------------
+Seul le membre 1 modifie schema.sql. Il applique le changement sur les deux
+bases du PC hôte (ALTER TABLE ...) puis prévient toute l'équipe. Personne
+d'autre ne modifie la structure des tables.
+
+Sauvegarde : database/backup.bat (membre 4), à lancer régulièrement sur le PC
+hôte et avant la présentation.
+
+
+--------------------------------------------------------------------------------
+PROBLÈMES FRÉQUENTS
+--------------------------------------------------------------------------------
+"Can't connect to MySQL server on '192.168.1.10'" / l'application affiche
+"Serveur de données introuvable"
+    -> PC hôte éteint, service arrêté (Get-Service MySQL84), mauvaise IP,
+       pare-feu (étape 7) ou réseau pas en "Privé".
+
+"Access denied for user 'membre2'@'192.168.1.25'"
+    -> mauvais mot de passe, ou l'adresse du PC n'est pas dans 192.168.1.%
+       (vérifiez avec ipconfig et adaptez l'étape 5).
+
+"Unknown database 'agence_bus'"
+    -> étape 4 pas faite, ou faute dans Database= du fichier
+       appsettings.local.json.
+
+"Host '...' is not allowed to connect to this MySQL server"
+    -> l'utilisateur n'existe que pour un autre réseau : refaire l'étape 5
+       avec le bon réseau.
+
+"mysql n'est pas reconnu..."
+    -> bin pas dans le PATH (fin de l'étape 2), ou utilisez le chemin complet
+       "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe".
