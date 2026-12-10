@@ -142,3 +142,52 @@ CREATE TABLE IF NOT EXISTS Tarif (
         REFERENCES Trajet (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT CK_Tarif_PrixPositif CHECK (Prix > 0)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+
+-- =============================================================================
+-- FLOTTE ET VOYAGES
+-- =============================================================================
+
+-- Sièges numérotés de 1 à Capacite. Statut enregistré : Disponible ou
+-- EnMaintenance seulement ("en voyage" se déduit des voyages EnCours).
+CREATE TABLE IF NOT EXISTS Bus (
+    Id               INT          NOT NULL AUTO_INCREMENT,
+    Immatriculation  VARCHAR(20)  NOT NULL,
+    Type             ENUM('Economy', 'Comfort', 'Premium') NOT NULL,
+    Capacite         INT          NOT NULL,
+    Statut           ENUM('Disponible', 'EnMaintenance') NOT NULL
+                                  DEFAULT 'Disponible',
+    Actif            TINYINT(1)   NOT NULL DEFAULT 1,
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_Bus_Immatriculation (Immatriculation),
+    CONSTRAINT CK_Bus_CapacitePositive CHECK (Capacite > 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- Un trajet à une date/heure, avec un bus et un chauffeur. PrixUnitaire est
+-- copié depuis Tarif à la création et ne change plus. Les règles de conflit
+-- (bus / chauffeur déjà pris, maintenance, permis expiré) sont vérifiées par
+-- VoyageService ; les index ci-dessous accélèrent ces recherches.
+CREATE TABLE IF NOT EXISTS Voyage (
+    Id                      INT            NOT NULL AUTO_INCREMENT,
+    TrajetId                INT            NOT NULL,
+    BusId                   INT            NOT NULL,
+    ChauffeurId             INT            NOT NULL,
+    DateHeureDepart         DATETIME       NOT NULL,
+    DateHeureArriveePrevue  DATETIME       NOT NULL,
+    PrixUnitaire            DECIMAL(12,2)  NOT NULL,
+    Statut                  ENUM('Planifie', 'EnCours', 'Termine', 'Annule')
+                                           NOT NULL DEFAULT 'Planifie',
+    PRIMARY KEY (Id),
+    KEY IX_Voyage_DateHeureDepart (DateHeureDepart),
+    KEY IX_Voyage_BusDepart (BusId, DateHeureDepart),
+    KEY IX_Voyage_ChauffeurDepart (ChauffeurId, DateHeureDepart),
+    CONSTRAINT FK_Voyage_Trajet FOREIGN KEY (TrajetId)
+        REFERENCES Trajet (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT FK_Voyage_Bus FOREIGN KEY (BusId)
+        REFERENCES Bus (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT FK_Voyage_Chauffeur FOREIGN KEY (ChauffeurId)
+        REFERENCES Chauffeur (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT CK_Voyage_ArriveeApresDepart
+        CHECK (DateHeureArriveePrevue > DateHeureDepart),
+    CONSTRAINT CK_Voyage_PrixPositif CHECK (PrixUnitaire > 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
