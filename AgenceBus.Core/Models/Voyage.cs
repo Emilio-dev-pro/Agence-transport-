@@ -21,4 +21,8 @@ public class Voyage
     public Trajet Trajet { get; set; } = null!;
     public Bus Bus { get; set; } = null!;
     public Chauffeur Chauffeur { get; set; } = null!;
+    public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
+
+    // Tous les passagers du voyage (y compris annulés : filtrer sur SiegeOccupe)
+    public ICollection<Passager> Passagers { get; set; } = new List<Passager>();
 }
