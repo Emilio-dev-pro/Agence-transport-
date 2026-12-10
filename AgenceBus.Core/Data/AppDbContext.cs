@@ -52,6 +52,15 @@ public class AppDbContext : DbContext
     public DbSet<ArretTrajet> ArretsTrajet => Set<ArretTrajet>();
     public DbSet<Tarif> Tarifs => Set<Tarif>();
 
+    // Flotte et voyages
+    public DbSet<Bus> Bus => Set<Bus>();
+    public DbSet<Voyage> Voyages => Set<Voyage>();
+
+    // Clients et réservations
+    public DbSet<Client> Clients => Set<Client>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+    public DbSet<Passager> Passagers => Set<Passager>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured)
@@ -84,6 +93,8 @@ public class AppDbContext : DbContext
     {
         ConfigurerPersonnel(modelBuilder);
         ConfigurerGeographie(modelBuilder);
+        ConfigurerFlotte(modelBuilder);
+        ConfigurerReservations(modelBuilder);
     }
 
     // =========================================================================
@@ -179,6 +190,101 @@ public class AppDbContext : DbContext
             e.HasOne(t => t.Trajet)
                 .WithMany(tr => tr.Tarifs)
                 .HasForeignKey(t => t.TrajetId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    // =========================================================================
+    // FLOTTE ET VOYAGES
+    // =========================================================================
+    private static void ConfigurerFlotte(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Bus>(e =>
+        {
+            e.ToTable("Bus");
+            e.Property(b => b.Immatriculation).HasMaxLength(20);
+            e.HasIndex(b => b.Immatriculation).IsUnique();
+        });
+
+        modelBuilder.Entity<Voyage>(e =>
+        {
+            e.ToTable("Voyage");
+
+            e.HasOne(v => v.Trajet)
+                .WithMany(t => t.Voyages)
+                .HasForeignKey(v => v.TrajetId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(v => v.Bus)
+                .WithMany(b => b.Voyages)
+                .HasForeignKey(v => v.BusId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(v => v.Chauffeur)
+                .WithMany(c => c.Voyages)
+                .HasForeignKey(v => v.ChauffeurId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    // =========================================================================
+    // CLIENTS ET RÉSERVATIONS
+    // =========================================================================
+    private static void ConfigurerReservations(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Client>(e =>
+        {
+            e.ToTable("Client");
+            e.Property(c => c.NomComplet).HasMaxLength(150);
+            e.Property(c => c.Telephone).HasMaxLength(30);
+            e.Property(c => c.NumeroCNI).HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<Reservation>(e =>
+        {
+            e.ToTable("Reservation");
+            e.Property(r => r.Reference).HasMaxLength(20);
+            e.HasIndex(r => r.Reference).IsUnique();
+
+            // Clé (Id, VoyageId) visée par Passager (voir plus bas).
+            // Conséquence voulue : le VoyageId d'une réservation ne peut plus
+            // changer une fois enregistrée (EF lève une exception).
+            e.HasAlternateKey(r => new { r.Id, r.VoyageId });
+
+            e.HasOne(r => r.Client)
+                .WithMany(c => c.Reservations)
+                .HasForeignKey(r => r.ClientId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Voyage)
+                .WithMany(v => v.Reservations)
+                .HasForeignKey(r => r.VoyageId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Utilisateur)
+                .WithMany()
+                .HasForeignKey(r => r.UtilisateurId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Passager>(e =>
+        {
+            e.ToTable("Passager");
+            e.Property(p => p.NomComplet).HasMaxLength(150);
+            e.Property(p => p.Telephone).HasMaxLength(30);
+            e.Property(p => p.NumeroCNI).HasMaxLength(50);
+
+            // Protection contre la double vente : voir schema.sql.
+            // SiegeOccupe = NULL libère le siège (annulation / expiration).
+            e.HasIndex(p => new { p.VoyageId, p.SiegeOccupe }).IsUnique();
+
+            // Clé composée (ReservationId, VoyageId) : un passager est toujours
+            // sur le voyage de sa réservation. EF recopie aussi automatiquement
+            // le VoyageId de la réservation dans ses passagers.
+            e.HasOne(p => p.Reservation)
+                .WithMany(r => r.Passagers)
+                .HasForeignKey(p => new { p.ReservationId, p.VoyageId })
+                .HasPrincipalKey(r => new { r.Id, r.VoyageId })
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(p => p.Voyage)
+                .WithMany(v => v.Passagers)
+                .HasForeignKey(p => p.VoyageId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }
