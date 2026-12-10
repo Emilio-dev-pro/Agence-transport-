@@ -12,4 +12,10 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
+  <!-- Configuration MySQL locale de chaque membre (ignorée par Git) : copiée
+       à côté de l'exécutable pour que DatabaseSettings la trouve. -->
+  <ItemGroup>
+    <None Update="appsettings.local.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
