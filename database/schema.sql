@@ -73,3 +73,72 @@ CREATE TABLE IF NOT EXISTS Chauffeur (
     CONSTRAINT FK_Chauffeur_Personnel FOREIGN KEY (PersonnelId)
         REFERENCES Personnel (Id) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+
+-- =============================================================================
+-- GÉOGRAPHIE ET TARIFS
+-- =============================================================================
+
+-- PosX / PosY : position en pixels sur l'image Assets/carte.png
+-- (0, 0 = ville pas encore placée sur la carte)
+CREATE TABLE IF NOT EXISTS Ville (
+    Id    INT           NOT NULL AUTO_INCREMENT,
+    Nom   VARCHAR(100)  NOT NULL,
+    PosX  INT           NOT NULL DEFAULT 0,
+    PosY  INT           NOT NULL DEFAULT 0,
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_Ville_Nom (Nom)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- Liaison Ville de départ -> Ville d'arrivée.
+-- (Les clés vers Ville sont en ON UPDATE RESTRICT : MySQL interdit un CHECK
+-- sur une colonne dont la clé étrangère a une action CASCADE.)
+CREATE TABLE IF NOT EXISTS Trajet (
+    Id              INT            NOT NULL AUTO_INCREMENT,
+    VilleDepartId   INT            NOT NULL,
+    VilleArriveeId  INT            NOT NULL,
+    DistanceKm      DECIMAL(8,2)   NOT NULL,
+    DureeMinutes    INT            NOT NULL,
+    Actif           TINYINT(1)     NOT NULL DEFAULT 1,
+    PRIMARY KEY (Id),
+    CONSTRAINT FK_Trajet_VilleDepart FOREIGN KEY (VilleDepartId)
+        REFERENCES Ville (Id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT FK_Trajet_VilleArrivee FOREIGN KEY (VilleArriveeId)
+        REFERENCES Ville (Id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT CK_Trajet_VillesDifferentes CHECK (VilleDepartId <> VilleArriveeId),
+    CONSTRAINT CK_Trajet_DistancePositive  CHECK (DistanceKm > 0),
+    CONSTRAINT CK_Trajet_DureePositive     CHECK (DureeMinutes > 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- Arrêts intermédiaires d'un trajet, dans l'ordre (1, 2, 3...). Les villes de
+-- départ et d'arrivée du trajet ne sont pas des arrêts.
+CREATE TABLE IF NOT EXISTS ArretTrajet (
+    Id                      INT           NOT NULL AUTO_INCREMENT,
+    TrajetId                INT           NOT NULL,
+    VilleId                 INT           NOT NULL,
+    Ordre                   INT           NOT NULL,
+    DistanceDepuisDepartKm  DECIMAL(8,2)  NOT NULL,
+    MinutesDepuisDepart     INT           NOT NULL,
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_ArretTrajet_TrajetOrdre (TrajetId, Ordre),
+    KEY IX_ArretTrajet_VilleId (VilleId),
+    CONSTRAINT FK_ArretTrajet_Trajet FOREIGN KEY (TrajetId)
+        REFERENCES Trajet (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT FK_ArretTrajet_Ville FOREIGN KEY (VilleId)
+        REFERENCES Ville (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT CK_ArretTrajet_OrdrePositif CHECK (Ordre > 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- Prix TTC d'un trajet pour un type de bus : un seul tarif par couple
+-- (trajet, type). Le prix est copié dans le voyage à sa création.
+CREATE TABLE IF NOT EXISTS Tarif (
+    Id        INT            NOT NULL AUTO_INCREMENT,
+    TrajetId  INT            NOT NULL,
+    TypeBus   ENUM('Economy', 'Comfort', 'Premium') NOT NULL,
+    Prix      DECIMAL(12,2)  NOT NULL,
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_Tarif_TrajetType (TrajetId, TypeBus),
+    CONSTRAINT FK_Tarif_Trajet FOREIGN KEY (TrajetId)
+        REFERENCES Trajet (Id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT CK_Tarif_PrixPositif CHECK (Prix > 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
