@@ -1,6 +1,14 @@
 // Propriétaire : Membre 1
-// Fichier : AgenceBus.Core/Enums/StatutVoyage.cs
-// Rôle : Énumération StatutVoyage : Planifie, EnCours, Termine, Annule
-//
-// TODO : à implémenter par le propriétaire (voir le plan du projet,
-// docs/Plan_Projet_Agence_Voyage_Bus.txt).
+// Cycle de vie d'un voyage : Planifie -> EnCours -> Termine, ou Annule.
+// Stocké en texte dans la base (colonne ENUM de schema.sql) : ne pas
+// renommer une valeur sans mettre à jour schema.sql.
+
+namespace AgenceBus.Core.Enums;
+
+public enum StatutVoyage
+{
+    Planifie,
+    EnCours,
+    Termine,
+    Annule
+}
