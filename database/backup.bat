@@ -1,4 +1,12 @@
 @echo off
-REM Proprietaire : Membre 4
-REM Sauvegarde de la base agence_bus avec mysqldump.
-REM TODO : mysqldump -h IP -u UTILISATEUR -p agence_bus > backups\agence_bus_%date:~-4%%date:~3,2%%date:~0,2%.sql
+REM Sauvegarde de la base agence_bus (Membre 4)
+set SERVEUR=192.168.1.10
+set UTILISATEUR=membre4
+set BASE=agence_bus
+set DOSSIER=%~dp0backups
+if not exist "%DOSSIER%" mkdir "%DOSSIER%"
+set HORODATAGE=%date:~6,4%-%date:~3,2%-%date:~0,2%_%time:~0,2%-%time:~3,2%
+set HORODATAGE=%HORODATAGE: =0%
+mysqldump -h %SERVEUR% -u %UTILISATEUR% -p %BASE% > "%DOSSIER%\%BASE%_%HORODATAGE%.sql"
+echo Sauvegarde terminee : %DOSSIER%
+pause
