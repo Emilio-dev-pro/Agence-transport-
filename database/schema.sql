@@ -363,3 +363,69 @@ CREATE TABLE IF NOT EXISTS Recu (
     CONSTRAINT FK_Recu_Utilisateur FOREIGN KEY (UtilisateurId)
         REFERENCES Utilisateur (Id) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+
+-- =============================================================================
+-- SYSTÈME
+-- =============================================================================
+
+-- Dernier numéro utilisé par type et par année (RES / FAC / REC-AAAA-NNNN).
+-- NumberingService lit la ligne avec SELECT ... FOR UPDATE dans la
+-- transaction en cours : un second caissier attend la fin de la première
+-- transaction, donc jamais deux numéros identiques ni de trou.
+CREATE TABLE IF NOT EXISTS Compteur (
+    Id              INT  NOT NULL AUTO_INCREMENT,
+    Type            ENUM('Reservation', 'Facture', 'Recu') NOT NULL,
+    Annee           INT  NOT NULL,
+    DerniereValeur  INT  NOT NULL DEFAULT 0,
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_Compteur_TypeAnnee (Type, Annee),
+    CONSTRAINT CK_Compteur_Valeur CHECK (DerniereValeur >= 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- Qui a fait quoi, quand (écrit par JournalService.Enregistrer).
+-- UtilisateurId NULL = action automatique (ex. expiration par le minuteur).
+CREATE TABLE IF NOT EXISTS JournalActivite (
+    Id             INT          NOT NULL AUTO_INCREMENT,
+    UtilisateurId  INT          NULL,
+    Action         VARCHAR(50)  NOT NULL,
+    Entite         VARCHAR(50)  NOT NULL,
+    EntiteId       INT          NULL,
+    DateAction     DATETIME     NOT NULL,
+    Details        TEXT         NULL,
+    PRIMARY KEY (Id),
+    KEY IX_JournalActivite_DateAction (DateAction),
+    KEY IX_JournalActivite_UtilisateurDate (UtilisateurId, DateAction),
+    KEY IX_JournalActivite_Entite (Entite, EntiteId),
+    CONSTRAINT FK_JournalActivite_Utilisateur FOREIGN KEY (UtilisateurId)
+        REFERENCES Utilisateur (Id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- Réglages de l'agence, partagés par tous les PC. UNE seule ligne (Id = 1),
+-- créée par DbInitializer au premier démarrage (valeurs remplies par seed.sql
+-- ou dans l'écran Paramètres). TauxTaxe en %. Délais par défaut du plan :
+-- expiration 2 h avant le départ, 30 min en dernière minute, 2 h entre deux
+-- voyages d'un même bus / chauffeur.
+CREATE TABLE IF NOT EXISTS ParametreAgence (
+    Id                                INT           NOT NULL,
+    NomAgence                         VARCHAR(150)  NOT NULL DEFAULT '',
+    Adresse                           VARCHAR(255)  NOT NULL DEFAULT '',
+    Telephone                         VARCHAR(50)   NOT NULL DEFAULT '',
+    Email                             VARCHAR(150)  NOT NULL DEFAULT '',
+    NumeroContribuable                VARCHAR(50)   NOT NULL DEFAULT '',
+    RegistreCommerce                  VARCHAR(50)   NOT NULL DEFAULT '',
+    Logo                              LONGBLOB      NULL,
+    Devise                            VARCHAR(10)   NOT NULL DEFAULT 'FCFA',
+    TauxTaxe                          DECIMAL(5,2)  NOT NULL DEFAULT 0,
+    DelaiExpirationAvantDepartHeures  INT           NOT NULL DEFAULT 2,
+    DelaiDernierMinuteMinutes         INT           NOT NULL DEFAULT 30,
+    MargeEntreVoyagesHeures           INT           NOT NULL DEFAULT 2,
+    ConditionsGenerales               VARCHAR(4000) NOT NULL DEFAULT '',
+    PRIMARY KEY (Id),
+    CONSTRAINT CK_ParametreAgence_UneSeuleLigne CHECK (Id = 1),
+    CONSTRAINT CK_ParametreAgence_TauxTaxe CHECK (TauxTaxe >= 0 AND TauxTaxe <= 100),
+    CONSTRAINT CK_ParametreAgence_Delais
+        CHECK (DelaiExpirationAvantDepartHeures >= 0
+               AND DelaiDernierMinuteMinutes > 0
+               AND MargeEntreVoyagesHeures >= 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
