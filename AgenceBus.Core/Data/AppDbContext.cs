@@ -61,6 +61,16 @@ public class AppDbContext : DbContext
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Passager> Passagers => Set<Passager>();
 
+    // Factures, paiements, reçus
+    public DbSet<Facture> Factures => Set<Facture>();
+    public DbSet<Paiement> Paiements => Set<Paiement>();
+    public DbSet<Recu> Recus => Set<Recu>();
+
+    // Système
+    public DbSet<Compteur> Compteurs => Set<Compteur>();
+    public DbSet<JournalActivite> JournalActivites => Set<JournalActivite>();
+    public DbSet<ParametreAgence> ParametresAgence => Set<ParametreAgence>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured)
@@ -95,6 +105,8 @@ public class AppDbContext : DbContext
         ConfigurerGeographie(modelBuilder);
         ConfigurerFlotte(modelBuilder);
         ConfigurerReservations(modelBuilder);
+        ConfigurerFacturation(modelBuilder);
+        ConfigurerSysteme(modelBuilder);
     }
 
     // =========================================================================
@@ -286,6 +298,120 @@ public class AppDbContext : DbContext
                 .WithMany(v => v.Passagers)
                 .HasForeignKey(p => p.VoyageId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    // =========================================================================
+    // FACTURES, PAIEMENTS, REÇUS
+    // =========================================================================
+    private static void ConfigurerFacturation(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Facture>(e =>
+        {
+            e.ToTable("Facture");
+            e.Property(f => f.Numero).HasMaxLength(20);
+            e.HasIndex(f => f.Numero).IsUnique();
+            e.Property(f => f.TauxTaxe).HasPrecision(5, 2);
+            e.Property(f => f.ContenuPdf).HasColumnType("longblob");
+
+            // Clé (Id, ReservationId) visée par Paiement : on ne peut payer que
+            // la facture de sa propre réservation.
+            e.HasAlternateKey(f => new { f.Id, f.ReservationId });
+
+            // Une seule facture par réservation
+            e.HasOne(f => f.Reservation)
+                .WithOne(r => r.Facture)
+                .HasForeignKey<Facture>(f => f.ReservationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(f => f.Utilisateur)
+                .WithMany()
+                .HasForeignKey(f => f.UtilisateurId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Paiement>(e =>
+        {
+            e.ToTable("Paiement");
+            e.Property(p => p.ReferenceTransaction).HasMaxLength(100);
+
+            // Un seul paiement par réservation
+            e.HasOne(p => p.Reservation)
+                .WithOne(r => r.Paiement)
+                .HasForeignKey<Paiement>(p => p.ReservationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(p => p.Facture)
+                .WithMany()
+                .HasForeignKey(p => new { p.FactureId, p.ReservationId })
+                .HasPrincipalKey(f => new { f.Id, f.ReservationId })
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(p => p.Utilisateur)
+                .WithMany()
+                .HasForeignKey(p => p.UtilisateurId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Recu>(e =>
+        {
+            e.ToTable("Recu");
+            e.Property(r => r.Numero).HasMaxLength(20);
+            e.HasIndex(r => r.Numero).IsUnique();
+            e.Property(r => r.ContenuPdf).HasColumnType("longblob");
+
+            // Un seul reçu par paiement
+            e.HasOne(r => r.Paiement)
+                .WithOne(p => p.Recu)
+                .HasForeignKey<Recu>(r => r.PaiementId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Utilisateur)
+                .WithMany()
+                .HasForeignKey(r => r.UtilisateurId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    // =========================================================================
+    // SYSTÈME
+    // =========================================================================
+    private static void ConfigurerSysteme(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Compteur>(e =>
+        {
+            e.ToTable("Compteur");
+            e.HasIndex(c => new { c.Type, c.Annee }).IsUnique();
+        });
+
+        modelBuilder.Entity<JournalActivite>(e =>
+        {
+            e.ToTable("JournalActivite");
+            e.Property(j => j.Action).HasMaxLength(50);
+            e.Property(j => j.Entite).HasMaxLength(50);
+            e.Property(j => j.Details).HasColumnType("text");
+
+            // Utilisateur facultatif : NULL pour les actions automatiques
+            e.HasOne(j => j.Utilisateur)
+                .WithMany()
+                .HasForeignKey(j => j.UtilisateurId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ParametreAgence>(e =>
+        {
+            e.ToTable("ParametreAgence");
+
+            // Une seule ligne, Id = 1 (pas d'auto-incrément dans schema.sql)
+            e.Property(p => p.Id).ValueGeneratedNever();
+
+            e.Property(p => p.NomAgence).HasMaxLength(150);
+            e.Property(p => p.Adresse).HasMaxLength(255);
+            e.Property(p => p.Telephone).HasMaxLength(50);
+            e.Property(p => p.Email).HasMaxLength(150);
+            e.Property(p => p.NumeroContribuable).HasMaxLength(50);
+            e.Property(p => p.RegistreCommerce).HasMaxLength(50);
+            e.Property(p => p.Logo).HasColumnType("longblob");
+            e.Property(p => p.Devise).HasMaxLength(10);
+            e.Property(p => p.TauxTaxe).HasPrecision(5, 2);
+            e.Property(p => p.ConditionsGenerales).HasMaxLength(4000);
         });
     }
 }
