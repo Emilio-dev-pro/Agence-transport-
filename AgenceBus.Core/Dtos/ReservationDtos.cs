@@ -66,6 +66,15 @@ public class ReservationCritere
     public string? Telephone { get; set; }   // client ou passager
     public string? Nom { get; set; }         // client ou passager, partie du nom
     public int? VoyageId { get; set; }
+
+    /// <summary>
+    /// Recherche libre (un seul champ à l'écran) : partie de la référence, du
+    /// numéro de facture, du nom ou du téléphone du client ou d'un passager.
+    /// </summary>
+    public string? Texte { get; set; }
+
+    /// <summary>Seulement les réservations créées par ce caissier ("Mes réservations").</summary>
+    public int? CreeeParUtilisateurId { get; set; }
     public StatutReservation? Statut { get; set; }
     public DateTime? CreeeDu { get; set; }    // date de création, bornes incluses
     public DateTime? CreeeAu { get; set; }
@@ -90,4 +99,7 @@ public class ReservationListItemDto
     public DateTime DateCreation { get; set; }
     public DateTime DateExpiration { get; set; }
     public string Caissier { get; set; } = string.Empty;
+    public int? FactureId { get; set; }
+    public int? RecuId { get; set; }
+    public string? NumeroRecu { get; set; }
 }

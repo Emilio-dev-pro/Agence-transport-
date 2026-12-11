@@ -25,6 +25,30 @@ using QuestPDF.Infrastructure;
 
 namespace AgenceBus.Core.Services;
 
+public enum TypeDocument
+{
+    Facture,
+    Recu
+}
+
+/// <summary>Une facture ou un reçu, pour les écrans de réimpression.</summary>
+public class DocumentListItemDto
+{
+    public TypeDocument Type { get; set; }
+    public int DocumentId { get; set; }
+    public string Numero { get; set; } = string.Empty;
+    public DateTime DateEmission { get; set; }
+    public int ReservationId { get; set; }
+    public string ReferenceReservation { get; set; } = string.Empty;
+    public string Client { get; set; } = string.Empty;
+    public string ClientTelephone { get; set; } = string.Empty;
+    public string Trajet { get; set; } = string.Empty;
+    public decimal Montant { get; set; }
+    /// <summary>Facture : Émise / Annulée / Payée ; reçu : Payé.</summary>
+    public string Etat { get; set; } = string.Empty;
+    public string EmisPar { get; set; } = string.Empty;
+}
+
 public class DocumentService : IDocumentService
 {
     private readonly AppDbContext _db;
@@ -120,6 +144,77 @@ public class DocumentService : IDocumentService
         await _db.Recus.Where(r => r.Id == recuId && r.ContenuPdf == null)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ContenuPdf, pdf));
         return pdf;
+    }
+
+    /// <summary>
+    /// Factures et/ou reçus, filtrés par texte (numéro, référence, client,
+    /// téléphone) et par date d'émission, les plus récents d'abord.
+    /// </summary>
+    public async Task<List<DocumentListItemDto>> ListerDocuments(string? recherche = null,
+        TypeDocument? type = null, DateTime? du = null, DateTime? au = null, int limite = 300)
+    {
+        string? t = string.IsNullOrWhiteSpace(recherche) ? null : recherche.Trim();
+        DateTime? debut = du?.Date;
+        DateTime? fin = au?.Date.AddDays(1);
+        var resultat = new List<DocumentListItemDto>();
+
+        if (type is null or TypeDocument.Facture)
+        {
+            var q = _db.Factures.AsNoTracking().AsQueryable();
+            if (t != null)
+                q = q.Where(f => f.Numero.Contains(t) || f.Reservation.Reference.Contains(t)
+                                 || f.Reservation.Client.NomComplet.Contains(t)
+                                 || f.Reservation.Client.Telephone.Contains(t));
+            if (debut != null) q = q.Where(f => f.DateEmission >= debut);
+            if (fin != null) q = q.Where(f => f.DateEmission < fin);
+            resultat.AddRange(await q.OrderByDescending(f => f.DateEmission).Take(limite)
+                .Select(f => new DocumentListItemDto
+                {
+                    Type = TypeDocument.Facture,
+                    DocumentId = f.Id,
+                    Numero = f.Numero,
+                    DateEmission = f.DateEmission,
+                    ReservationId = f.ReservationId,
+                    ReferenceReservation = f.Reservation.Reference,
+                    Client = f.Reservation.Client.NomComplet,
+                    ClientTelephone = f.Reservation.Client.Telephone,
+                    Trajet = f.Reservation.Voyage.Trajet.VilleDepart.Nom + " -> " + f.Reservation.Voyage.Trajet.VilleArrivee.Nom,
+                    Montant = f.MontantTTC,
+                    Etat = f.Statut == StatutFacture.Annulee ? "Annulée"
+                         : f.Reservation.Statut == StatutReservation.Payee ? "Payée" : "À payer",
+                    EmisPar = f.Utilisateur.Personnel.Prenom + " " + f.Utilisateur.Personnel.Nom
+                }).ToListAsync());
+        }
+
+        if (type is null or TypeDocument.Recu)
+        {
+            var q = _db.Recus.AsNoTracking().AsQueryable();
+            if (t != null)
+                q = q.Where(r => r.Numero.Contains(t) || r.Paiement.Reservation.Reference.Contains(t)
+                                 || r.Paiement.Facture.Numero.Contains(t)
+                                 || r.Paiement.Reservation.Client.NomComplet.Contains(t)
+                                 || r.Paiement.Reservation.Client.Telephone.Contains(t));
+            if (debut != null) q = q.Where(r => r.DateEmission >= debut);
+            if (fin != null) q = q.Where(r => r.DateEmission < fin);
+            resultat.AddRange(await q.OrderByDescending(r => r.DateEmission).Take(limite)
+                .Select(r => new DocumentListItemDto
+                {
+                    Type = TypeDocument.Recu,
+                    DocumentId = r.Id,
+                    Numero = r.Numero,
+                    DateEmission = r.DateEmission,
+                    ReservationId = r.Paiement.ReservationId,
+                    ReferenceReservation = r.Paiement.Reservation.Reference,
+                    Client = r.Paiement.Reservation.Client.NomComplet,
+                    ClientTelephone = r.Paiement.Reservation.Client.Telephone,
+                    Trajet = r.Paiement.Reservation.Voyage.Trajet.VilleDepart.Nom + " -> " + r.Paiement.Reservation.Voyage.Trajet.VilleArrivee.Nom,
+                    Montant = r.Paiement.Montant,
+                    Etat = r.Paiement.Mode == ModePaiement.MobileMoney ? "Payé (Mobile Money)" : "Payé (espèces)",
+                    EmisPar = r.Utilisateur.Personnel.Prenom + " " + r.Utilisateur.Personnel.Nom
+                }).ToListAsync());
+        }
+
+        return resultat.OrderByDescending(d => d.DateEmission).Take(limite).ToList();
     }
 
     // ------------------------------------------------------------------

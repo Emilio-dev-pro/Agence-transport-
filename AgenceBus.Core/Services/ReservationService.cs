@@ -358,6 +358,17 @@ public class ReservationService
             requete = requete.Where(r => r.Client.NomComplet.Contains(x)
                                          || r.Passagers.Any(p => p.NomComplet.Contains(x)));
         }
+        if (!string.IsNullOrWhiteSpace(critere.Texte))
+        {
+            string x = critere.Texte.Trim();
+            requete = requete.Where(r => r.Reference.Contains(x)
+                                         || (r.Facture != null && r.Facture.Numero.Contains(x))
+                                         || r.Client.NomComplet.Contains(x)
+                                         || r.Client.Telephone.Contains(x)
+                                         || r.Passagers.Any(p => p.NomComplet.Contains(x) || p.Telephone.Contains(x)));
+        }
+        if (critere.CreeeParUtilisateurId != null)
+            requete = requete.Where(r => r.UtilisateurId == critere.CreeeParUtilisateurId);
         if (critere.VoyageId != null)
             requete = requete.Where(r => r.VoyageId == critere.VoyageId);
         if (critere.Statut != null)
@@ -381,6 +392,9 @@ public class ReservationService
                 r.Id,
                 r.Reference,
                 NumeroFacture = r.Facture != null ? r.Facture.Numero : null,
+                FactureId = r.Facture != null ? (int?)r.Facture.Id : null,
+                RecuId = r.Paiement != null && r.Paiement.Recu != null ? (int?)r.Paiement.Recu.Id : null,
+                NumeroRecu = r.Paiement != null && r.Paiement.Recu != null ? r.Paiement.Recu.Numero : null,
                 ClientNom = r.Client.NomComplet,
                 ClientTelephone = r.Client.Telephone,
                 r.VoyageId,
@@ -414,7 +428,10 @@ public class ReservationService
             Statut = l.Statut,
             DateCreation = l.DateCreation,
             DateExpiration = l.DateExpiration,
-            Caissier = $"{l.CaissierPrenom} {l.CaissierNom}".Trim()
+            Caissier = $"{l.CaissierPrenom} {l.CaissierNom}".Trim(),
+            FactureId = l.FactureId,
+            RecuId = l.RecuId,
+            NumeroRecu = l.NumeroRecu
         }).ToList();
     }
 
