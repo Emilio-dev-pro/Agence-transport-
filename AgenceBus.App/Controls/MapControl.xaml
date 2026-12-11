@@ -1,164 +1,22 @@
 <UserControl x:Class="AgenceBus.App.Controls.MapControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Name="RootMapControl"
-             MinHeight="240">
-    <UserControl.Resources>
-        <!-- Animation de pulsation autour de la position du bus -->
-        <Storyboard x:Key="PulseBusStoryboard" RepeatBehavior="Forever">
-            <DoubleAnimation Storyboard.TargetName="PulseRing"
-                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                             From="0.8" To="2.2" Duration="0:0:1.8" />
-            <DoubleAnimation Storyboard.TargetName="PulseRing"
-                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                             From="0.8" To="2.2" Duration="0:0:1.8" />
-            <DoubleAnimation Storyboard.TargetName="PulseRing"
-                             Storyboard.TargetProperty="Opacity"
-                             From="0.75" To="0.0" Duration="0:0:1.8" />
-        </Storyboard>
-
-        <!-- Déplacement fluide du marqueur de bus le long du trajet -->
-        <Storyboard x:Key="MoveBusStoryboard" RepeatBehavior="Forever">
-            <DoubleAnimation Storyboard.TargetName="BusTranslate"
-                             Storyboard.TargetProperty="X"
-                             From="0" To="420" Duration="0:0:8" AutoReverse="True" />
-            <DoubleAnimation Storyboard.TargetName="BusTranslate"
-                             Storyboard.TargetProperty="Y"
-                             From="0" To="-55" Duration="0:0:8" AutoReverse="True" />
-        </Storyboard>
-    </UserControl.Resources>
-
-    <UserControl.Triggers>
-        <EventTrigger RoutedEvent="Loaded">
-            <BeginStoryboard Storyboard="{StaticResource PulseBusStoryboard}" />
-            <BeginStoryboard Storyboard="{StaticResource MoveBusStoryboard}" />
-        </EventTrigger>
-    </UserControl.Triggers>
-
-    <Border Background="#EBF3FA"
-            BorderBrush="#CBD5E1"
-            BorderThickness="1"
-            CornerRadius="10"
-            Padding="14">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <!-- En-tête : Trajet et statut GPS -->
-            <DockPanel Grid.Row="0" Margin="0,0,0,10">
-                <TextBlock Text="Suivi d'itinéraire en direct"
-                           FontSize="15"
-                           FontWeight="Bold"
-                           Foreground="#0F172A"
-                           DockPanel.Dock="Left" />
-                <Border Background="#DCFCE7"
-                        CornerRadius="12"
-                        Padding="10,3"
-                        HorizontalAlignment="Right">
-                    <TextBlock Text="GPS ACTIF"
-                               FontSize="11"
-                               FontWeight="SemiBold"
-                               Foreground="#166534" />
-                </Border>
-            </DockPanel>
-
-            <!-- Zone carte vectorielle -->
-            <Border Grid.Row="1"
-                    Background="#F8FAFC"
-                    BorderBrush="#E2E8F0"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    ClipToBounds="True">
-                <Canvas Width="560" Height="180" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <!-- Grille de fond légère façon carte -->
-                    <Path Stroke="#E2E8F0" StrokeThickness="1">
-                        <Path.Data>
-                            <GeometryGroup>
-                                <LineGeometry StartPoint="0,45" EndPoint="560,45" />
-                                <LineGeometry StartPoint="0,90" EndPoint="560,90" />
-                                <LineGeometry StartPoint="0,135" EndPoint="560,135" />
-                                <LineGeometry StartPoint="110,0" EndPoint="110,180" />
-                                <LineGeometry StartPoint="220,0" EndPoint="220,180" />
-                                <LineGeometry StartPoint="330,0" EndPoint="330,180" />
-                                <LineGeometry StartPoint="440,0" EndPoint="440,180" />
-                            </GeometryGroup>
-                        </Path.Data>
-                    </Path>
-
-                    <!-- Route secondaire décorative -->
-                    <Path Stroke="#CBD5E1"
-                          StrokeThickness="2"
-                          StrokeDashArray="5,4"
-                          Data="M 40,150 Q 180,165 290,115 T 520,55" />
-
-                    <!-- Trajet principal du bus -->
-                    <Path x:Name="RoutePath"
-                          Stroke="#1D4ED8"
-                          StrokeThickness="4"
-                          StrokeLineJoin="Round"
-                          StrokeStartLineCap="Round"
-                          StrokeEndLineCap="Round"
-                          Data="M 70,125 C 180,135 240,65 350,85 C 420,98 455,65 490,70" />
-
-                    <!-- Point de départ -->
-                    <Ellipse Canvas.Left="62" Canvas.Top="117"
-                             Width="16" Height="16"
-                             Fill="#16A34A" Stroke="White" StrokeThickness="2.5" />
-                    <TextBlock Canvas.Left="32" Canvas.Top="138"
-                               Text="{Binding VilleDepart, ElementName=RootMapControl, FallbackValue='Départ'}"
-                               FontSize="12" FontWeight="SemiBold" Foreground="#1E293B" />
-
-                    <!-- Point d'arrivée -->
-                    <Ellipse Canvas.Left="482" Canvas.Top="62"
-                             Width="16" Height="16"
-                             Fill="#DC2626" Stroke="White" StrokeThickness="2.5" />
-                    <TextBlock Canvas.Left="456" Canvas.Top="84"
-                               Text="{Binding VilleArrivee, ElementName=RootMapControl, FallbackValue='Arrivée'}"
-                               FontSize="12" FontWeight="SemiBold" Foreground="#1E293B" />
-
-                    <!-- Marqueur animé du bus -->
-                    <Canvas Canvas.Left="70" Canvas.Top="125">
-                        <Canvas.RenderTransform>
-                            <TranslateTransform x:Name="BusTranslate" X="0" Y="0" />
-                        </Canvas.RenderTransform>
-
-                        <Ellipse x:Name="PulseRing"
-                                 Canvas.Left="-14" Canvas.Top="-14"
-                                 Width="28" Height="28"
-                                 Fill="#3B82F6"
-                                 RenderTransformOrigin="0.5,0.5">
-                            <Ellipse.RenderTransform>
-                                <ScaleTransform ScaleX="1" ScaleY="1" />
-                            </Ellipse.RenderTransform>
-                        </Ellipse>
-
-                        <Border Canvas.Left="-12" Canvas.Top="-12"
-                                Width="24" Height="24"
-                                CornerRadius="12"
-                                Background="#1E3A8A"
-                                BorderBrush="White"
-                                BorderThickness="2">
-                            <TextBlock Text="🚌"
-                                       FontSize="12"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" />
-                        </Border>
-                    </Canvas>
-                </Canvas>
+             MinHeight="180">
+    <!-- Carte de simulation (README section 10) : image Assets/carte.png
+         (900 x 650 px), villes placées en PosX / PosY, tracé départ -> arrêts
+         -> arrivée, icône du bus. Tout est local, aucune connexion internet.
+         Avec un tracé, la carte est cadrée (zoom) sur le trajet. -->
+    <Border Background="#DCEBF5" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+        <Viewbox Stretch="Uniform">
+            <Border x:Name="Cadre" Width="900" Height="650" ClipToBounds="True">
+                <Grid x:Name="Contenu" Width="900" Height="650" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <Image Source="pack://application:,,,/AgenceBus.App;component/Assets/carte.png" Width="900" Height="650" Stretch="Fill" />
+                    <Canvas x:Name="Calque"
+                            Width="900" Height="650"
+                            Background="Transparent"
+                            MouseLeftButtonDown="Calque_MouseLeftButtonDown" />
+                </Grid>
             </Border>
-
-            <!-- Pied de carte : Légende -->
-            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
-                <Ellipse Width="10" Height="10" Fill="#16A34A" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBlock Text="Départ" FontSize="12" Foreground="#475569" Margin="0,0,16,0" />
-                <Ellipse Width="10" Height="10" Fill="#1E3A8A" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBlock Text="Bus en transit" FontSize="12" Foreground="#475569" Margin="0,0,16,0" />
-                <Ellipse Width="10" Height="10" Fill="#DC2626" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBlock Text="Arrivée" FontSize="12" Foreground="#475569" />
-            </StackPanel>
-        </Grid>
+        </Viewbox>
     </Border>
 </UserControl>
