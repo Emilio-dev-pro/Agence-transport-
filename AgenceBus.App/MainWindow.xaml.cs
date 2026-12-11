@@ -1,29 +1,38 @@
-﻿using System.Windows;
+using System.Windows;
 using AgenceBus.App.ViewModels;
+using AgenceBus.App.Views;
 
 namespace AgenceBus.App
 {
     public partial class MainWindow : Window
     {
-        public string RoleUtilisateur { get; }
+        private bool _deconnexion;
 
-        public MainWindow() : this("Admin")
-        {
-        }
-
-        public MainWindow(string role)
+        /// <summary>Ouvre la fenêtre pour l'utilisateur de la session (SessionManager).</summary>
+        public MainWindow()
         {
             InitializeComponent();
-            RoleUtilisateur = string.IsNullOrWhiteSpace(role) ? "Admin" : role;
 
             var mainVm = new MainViewModel();
+            mainVm.DemandeDeconnexion += SeDeconnecter;
             DataContext = mainVm;
+
+            // Fermer la fenêtre avec la croix = quitter l'application
+            Closed += (_, _) =>
+            {
+                if (!_deconnexion)
+                    Application.Current.Shutdown();
+            };
         }
 
-        private void Deconnexion_Click(object sender, RoutedEventArgs e)
+        private void SeDeconnecter()
         {
-            var loginWindow = new AgenceBus.App.Views.LoginWindow();
-            loginWindow.Show();
+            // Ouvrir l'écran de connexion AVANT de fermer cette fenêtre,
+            // sinon l'application s'arrête (plus aucune fenêtre ouverte).
+            _deconnexion = true;
+            var login = new LoginWindow();
+            Application.Current.MainWindow = login;
+            login.Show();
             Close();
         }
     }

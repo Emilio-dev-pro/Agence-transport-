@@ -1,34 +1,52 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows.Input;
 using AgenceBus.App.Helpers;
+using AgenceBus.Core.Enums;
+using AgenceBus.Core.Services;
+using AgenceBus.Core.Session;
 
 namespace AgenceBus.App.ViewModels
 {
-    public class MenuItemViewModel
+    public class MenuItemViewModel : ViewModelBase
     {
+        private bool _estSelectionne;
+
         public string Titre { get; set; } = string.Empty;
         public string CleEcran { get; set; } = string.Empty;
+
+        /// <summary>Vrai pour l'écran affiché : le menu le met en évidence.</summary>
+        public bool EstSelectionne
+        {
+            get => _estSelectionne;
+            set => SetProperty(ref _estSelectionne, value);
+        }
     }
 
     public class MainViewModel : ViewModelBase
     {
-        private readonly NavigationService _navigationService;
         private ViewModelBase? _currentViewModel;
-        private string _nomUtilisateurConnecte = "Utilisateur";
-        private string _roleActuel = "Admin";
+        private readonly RefreshTimer _minuteurExpiration;
+        private string _messageExpiration = string.Empty;
 
         public event Action? DemandeDeconnexion;
 
-        public MainViewModel(string nomUtilisateur = "admin", string role = "Admin")
-        {
-            _nomUtilisateurConnecte = nomUtilisateur;
-            _roleActuel = role;
-            _navigationService = new NavigationService(vm => CurrentViewModel = vm);
+        /// <summary>Fenêtre principale ouverte (pour naviguer depuis un écran).</summary>
+        public static MainViewModel? Courant { get; private set; }
 
+        public MainViewModel()
+        {
+            Courant = this;
             Menus = new ObservableCollection<MenuItemViewModel>();
-            SelectionnerMenuCommand = new RelayCommand(param => SelectionnerMenu(param as string));
-            DeconnexionCommand = new RelayCommand(_ => DemandeDeconnexion?.Invoke());
+            SelectionnerMenuCommand = new RelayCommand(param => Naviguer(param as string));
+            DeconnexionCommand = new RelayCommand(_ => SeDeconnecter());
+            ChangerMotDePasseCommand = new AsyncCommand(ChangerMotDePasse);
+
+            // README : expiration des réservations non payées toutes les minutes et au démarrage
+            _minuteurExpiration = new RefreshTimer(async () => await ExpirerReservations(), 60);
+            _minuteurExpiration.Start();
+            _ = ExpirerReservations();
 
             ChargerMenuSelonRole();
         }
@@ -38,171 +56,155 @@ namespace AgenceBus.App.ViewModels
         public ViewModelBase? CurrentViewModel
         {
             get => _currentViewModel;
-            set => SetProperty(ref _currentViewModel, value);
+            private set => SetProperty(ref _currentViewModel, value);
         }
 
-        public string NomUtilisateurConnecte
-        {
-            get => _nomUtilisateurConnecte;
-            set => SetProperty(ref _nomUtilisateurConnecte, value);
-        }
+        public string NomUtilisateurConnecte => SessionManager.NomAffiche;
+        public string RoleAffiche => SessionManager.RoleAffiche;
 
-        public string RoleActuel
+        /// <summary>Dernière expiration automatique (affichée discrètement dans la barre).</summary>
+        public string MessageExpiration
         {
-            get => _roleActuel;
-            set => SetProperty(ref _roleActuel, value);
+            get => _messageExpiration;
+            private set => SetProperty(ref _messageExpiration, value);
         }
 
         public ICommand SelectionnerMenuCommand { get; }
         public ICommand DeconnexionCommand { get; }
+        public ICommand ChangerMotDePasseCommand { get; }
 
         private void ChargerMenuSelonRole()
         {
             Menus.Clear();
+            void Ajouter(string titre, string cle) => Menus.Add(new MenuItemViewModel { Titre = titre, CleEcran = cle });
 
-            if (string.Equals(RoleActuel, "Admin", StringComparison.OrdinalIgnoreCase))
+            switch (SessionManager.EstConnecte ? SessionManager.Role : (RoleUtilisateur?)null)
             {
-                Menus.Add(new MenuItemViewModel { Titre = "Tableau de bord", CleEcran = "Dashboard" });
-                Menus.Add(new MenuItemViewModel { Titre = "Voyages", CleEcran = "Voyages" });
-                Menus.Add(new MenuItemViewModel { Titre = "Trajets", CleEcran = "Trajets" });
-                Menus.Add(new MenuItemViewModel { Titre = "Villes", CleEcran = "Villes" });
-                Menus.Add(new MenuItemViewModel { Titre = "Bus", CleEcran = "Bus" });
-                Menus.Add(new MenuItemViewModel { Titre = "Chauffeurs", CleEcran = "Chauffeurs" });
-                Menus.Add(new MenuItemViewModel { Titre = "Personnel & Comptes", CleEcran = "Personnel" });
-                Menus.Add(new MenuItemViewModel { Titre = "Réservations", CleEcran = "ReservationsAdmin" });
-                Menus.Add(new MenuItemViewModel { Titre = "Factures & Reçus", CleEcran = "Documents" });
-                Menus.Add(new MenuItemViewModel { Titre = "Rapports", CleEcran = "Rapports" });
-                Menus.Add(new MenuItemViewModel { Titre = "Journal d'activité", CleEcran = "Journal" });
-                Menus.Add(new MenuItemViewModel { Titre = "Paramètres agence", CleEcran = "Parametres" });
-            }
-            else if (string.Equals(RoleActuel, "CaissierReservation", StringComparison.OrdinalIgnoreCase))
-            {
-                Menus.Add(new MenuItemViewModel { Titre = "Voyages disponibles", CleEcran = "VoyagesDisponibles" });
-                Menus.Add(new MenuItemViewModel { Titre = "Nouvelle réservation", CleEcran = "NouvelleReservation" });
-                Menus.Add(new MenuItemViewModel { Titre = "Mes réservations", CleEcran = "MesReservations" });
-            }
-            else if (string.Equals(RoleActuel, "CaissierPaiement", StringComparison.OrdinalIgnoreCase))
-            {
-                Menus.Add(new MenuItemViewModel { Titre = "Rechercher / Encaisser", CleEcran = "Encaissement" });
-                Menus.Add(new MenuItemViewModel { Titre = "Reçus", CleEcran = "Recus" });
-                Menus.Add(new MenuItemViewModel { Titre = "Ma clôture de caisse", CleEcran = "ClotureCaisse" });
+                case RoleUtilisateur.Admin:
+                    Ajouter("Tableau de bord", "Dashboard");
+                    Ajouter("Voyages", "Voyages");
+                    Ajouter("Trajets et tarifs", "Trajets");
+                    Ajouter("Villes", "Villes");
+                    Ajouter("Bus", "Bus");
+                    Ajouter("Chauffeurs", "Chauffeurs");
+                    Ajouter("Personnel & Comptes", "Personnel");
+                    Ajouter("Réservations", "ReservationsAdmin");
+                    Ajouter("Factures & Reçus", "Documents");
+                    Ajouter("Rapports", "Rapports");
+                    Ajouter("Journal d'activité", "Journal");
+                    Ajouter("Paramètres agence", "Parametres");
+                    break;
+                case RoleUtilisateur.CaissierReservation:
+                    Ajouter("Voyages disponibles", "VoyagesDisponibles");
+                    Ajouter("Nouvelle réservation", "NouvelleReservation");
+                    Ajouter("Mes réservations", "MesReservations");
+                    Ajouter("Factures", "Factures");
+                    Ajouter("Voyages et carte", "VoyagesCarte");
+                    break;
+                case RoleUtilisateur.CaissierPaiement:
+                    Ajouter("Rechercher / Encaisser", "Encaissement");
+                    Ajouter("Reçus", "Recus");
+                    Ajouter("Ma clôture de caisse", "ClotureCaisse");
+                    Ajouter("Voyages et carte", "VoyagesCarte");
+                    break;
             }
 
             if (Menus.Count > 0)
+                Naviguer(Menus[0].CleEcran);
+        }
+
+        /// <summary>
+        /// Affiche un écran. <paramref name="parametre"/> : par exemple l'id du
+        /// voyage à réserver ("NouvelleReservation") ou de la réservation à encaisser.
+        /// </summary>
+        public async void Naviguer(string? cleEcran, object? parametre = null)
+        {
+            if (string.IsNullOrWhiteSpace(cleEcran))
+                return;
+
+            ViewModelBase? ecran = cleEcran switch
             {
-                SelectionnerMenu(Menus[0].CleEcran);
+                // Administrateur
+                "Dashboard" => new Admin.DashboardViewModel(),
+                "Voyages" => new Admin.VoyagesViewModel(),
+                "VoyagesCarte" => new Admin.VoyagesViewModel(gestion: false),
+                "Trajets" => new Admin.TrajetsViewModel(),
+                "Villes" => new Admin.VillesViewModel(),
+                "Bus" => new Admin.BusViewModel(),
+                "Chauffeurs" => new Admin.ChauffeursViewModel(),
+                "Personnel" => new Admin.PersonnelViewModel(),
+                "ReservationsAdmin" => new Admin.ReservationsAdminViewModel(),
+                "Documents" => new Admin.DocumentsViewModel(null),
+                "Rapports" => new Admin.RapportsViewModel(),
+                "Journal" => new Admin.JournalViewModel(),
+                "Parametres" => new Admin.ParametresViewModel(),
+
+                // Caissier réservation
+                "VoyagesDisponibles" => new Reservation.VoyagesDisponiblesViewModel(),
+                "NouvelleReservation" => new Reservation.NouvelleReservationViewModel(parametre as int?),
+                "MesReservations" => new Reservation.MesReservationsViewModel(),
+                "Factures" => new Admin.DocumentsViewModel(TypeDocument.Facture),
+
+                // Caissier paiement
+                "Encaissement" => new Paiement.EncaissementViewModel(parametre as string),
+                "Recus" => new Admin.DocumentsViewModel(TypeDocument.Recu),
+                "ClotureCaisse" => new Paiement.ClotureCaisseViewModel(),
+
+                _ => null
+            };
+
+            foreach (MenuItemViewModel menu in Menus)
+                menu.EstSelectionne = menu.CleEcran == cleEcran;
+
+            (CurrentViewModel as EcranViewModel)?.Quitter();
+            CurrentViewModel = ecran;
+            if (ecran is EcranViewModel e)
+                await e.Charger();
+        }
+
+        private async System.Threading.Tasks.Task ExpirerReservations()
+        {
+            try
+            {
+                int n = await Donnees.Avec(db => new ExpirationService(db).ExpirerReservations());
+                if (n > 0)
+                    MessageExpiration = $"{n} réservation(s) non payée(s) expirée(s) à {DateTime.Now:HH:mm}";
+            }
+            catch
+            {
+                // Base momentanément inaccessible : on réessaiera dans une minute
             }
         }
 
-        private void SelectionnerMenu(string? cleEcran)
-{
-    if (string.IsNullOrWhiteSpace(cleEcran))
-        return;
+        private async System.Threading.Tasks.Task ChangerMotDePasse()
+        {
+            string? nouveau = Dialogues.DemanderTexte("Changer mon mot de passe",
+                $"Nouveau mot de passe (au moins {UtilisateurService.LongueurMinMotDePasse} caractères) :",
+                obligatoire: true, motDePasse: true);
+            if (nouveau == null)
+                return;
+            string? confirmation = Dialogues.DemanderTexte("Changer mon mot de passe",
+                "Confirmez le nouveau mot de passe :", obligatoire: true, motDePasse: true);
+            if (confirmation == null)
+                return;
+            if (nouveau != confirmation)
+            {
+                Dialogues.Erreur("Les deux mots de passe ne sont pas identiques.");
+                return;
+            }
 
-    if (cleEcran == "Bus")
-    {
-        _navigationService.NavigateTo(new Admin.BusViewModel());
-        return;
-    }
-    if (cleEcran == "Chauffeurs")
-{
-    _navigationService.NavigateTo(new Admin.ChauffeursViewModel());
-    return;
-}
-if (cleEcran == "Personnel")
-{
-    _navigationService.NavigateTo(new Admin.PersonnelViewModel());
-    return;
-}
-if (cleEcran == "Villes")
-{
-    _navigationService.NavigateTo(new Admin.VillesViewModel());
-    return;
-}
-if (cleEcran == "Trajets")
-{
-    _navigationService.NavigateTo(new Admin.TrajetsViewModel());
-    return;
-}
-if (cleEcran == "Voyages")
-{
-    _navigationService.NavigateTo(new Admin.VoyagesViewModel());
-    return;
-}
-if (cleEcran == "Dashboard")
-{
-    _navigationService.NavigateTo(new Admin.DashboardViewModel());
-    return;
-}
-if (cleEcran == "VoyagesDisponibles")
-{
-    _navigationService.NavigateTo(new Reservation.VoyagesDisponiblesViewModel());
-    return;
-}
-if (cleEcran == "NouvelleReservation")
-{
-    _navigationService.NavigateTo(new Reservation.NouvelleReservationViewModel());
-    return;
-}
-if (cleEcran == "MesReservations")
-{
-    _navigationService.NavigateTo(new Reservation.MesReservationsViewModel());
-    return;
-}
-if (cleEcran == "Encaissement")
-{
-    _navigationService.NavigateTo(new Paiement.EncaissementViewModel());
-    return;
-}
-if (cleEcran == "ClotureCaisse")
-{
-    _navigationService.NavigateTo(new Paiement.ClotureCaisseViewModel());
-    return;
-}
-// Exemple à adapter selon les valeurs exactes de CleEcran dans ta liste Menus :
-if (cleEcran == "Réservations" || cleEcran == "MesReservations")
-{
-    _navigationService.NavigateTo(new Reservation.MesReservationsViewModel());
-    return;
-}
+            await Donnees.Avec(db => new UtilisateurService(db).ChangerMotDePasse(Donnees.Moi, nouveau, Donnees.Moi));
+            Dialogues.Info("Votre mot de passe a été changé.");
+        }
 
-if (cleEcran == "Factures & Reçus"|| cleEcran == "Documents" || cleEcran == "Recus")
-{
-    _navigationService.NavigateTo(new Admin.DocumentsViewModel());
-    return;
-}
-if (cleEcran == "Réservations" || cleEcran == "ReservationsAdmin")
-{
-    _navigationService.NavigateTo(new Admin.ReservationsAdminViewModel());
-    return;
-}
-
-if (cleEcran == "Factures & Reçus" || cleEcran == "Documents" || cleEcran == "Recus")
-{
-    _navigationService.NavigateTo(new Admin.DocumentsViewModel());
-    return;
-}
-
-if (cleEcran == "Rapports")
-{
-    _navigationService.NavigateTo(new Admin.RapportsViewModel());
-    return;
-}
-
-if (cleEcran == "Journal d'activité" || cleEcran == "Journal")
-{
-    _navigationService.NavigateTo(new Admin.JournalViewModel());
-    return;
-}
-
-if (cleEcran == "Paramètres agence" || cleEcran == "Parametres")
-{
-    _navigationService.NavigateTo(new Admin.ParametresViewModel());
-    return;
-}
-
-    // Pour les autres écrans pas encore créés :
-    _navigationService.NavigateTo(null);
-}
+        private void SeDeconnecter()
+        {
+            _minuteurExpiration.Stop();
+            (CurrentViewModel as EcranViewModel)?.Quitter();
+            SessionManager.Fermer();
+            if (Courant == this)
+                Courant = null;
+            DemandeDeconnexion?.Invoke();
+        }
     }
 }

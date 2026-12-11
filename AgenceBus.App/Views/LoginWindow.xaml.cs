@@ -13,11 +13,18 @@ namespace AgenceBus.App.Views
             var viewModel = new LoginViewModel();
             viewModel.ConnexionReussie += OnConnexionReussie;
             DataContext = viewModel;
+
+            Loaded += async (_, _) =>
+            {
+                NomBox.Focus();
+                await viewModel.PreparerBase();
+            };
         }
 
-        private void OnConnexionReussie(string role)
+        private void OnConnexionReussie()
         {
-            var mainWindow = new MainWindow(role);
+            var mainWindow = new MainWindow();
+            Application.Current.MainWindow = mainWindow;
             mainWindow.Show();
             Close();
         }
