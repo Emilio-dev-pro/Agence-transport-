@@ -1,137 +1,75 @@
-using System;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.EntityFrameworkCore;
+// Propriétaire : Membre 4
+// Paramètres de l'agence (une seule ligne, Id = 1) : en-tête des PDF,
+// taxe, devise, délais d'expiration, marge entre voyages.
+
 using AgenceBus.Core.Data;
 using AgenceBus.Core.Enums;
 using AgenceBus.Core.Models;
-using AgenceBus.Core.Session;
+using Microsoft.EntityFrameworkCore;
 
-namespace AgenceBus.Core.Services
+namespace AgenceBus.Core.Services;
+
+public class ParametreService
 {
-    public class ParametreService
+    private readonly AppDbContext _db;
+    private readonly JournalService _journal;
+
+    public ParametreService(AppDbContext db)
     {
-        private readonly AppDbContext _context;
-        private readonly JournalService? _journalService;
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _journal = new JournalService(db);
+    }
 
-        public ParametreService(AppDbContext context, JournalService? journalService = null)
+    /// <summary>Les paramètres (valeurs par défaut si la ligne n'existe pas encore).</summary>
+    public async Task<ParametreAgence> Obtenir()
+        => await _db.ParametresAgence.AsNoTracking().FirstOrDefaultAsync(p => p.Id == DbInitializer.IdParametres)
+           ?? new ParametreAgence { Id = DbInitializer.IdParametres, NomAgence = "Agence de voyage" };
+
+    /// <summary>
+    /// Enregistre les paramètres. <paramref name="changerLogo"/> : vrai pour
+    /// remplacer (ou retirer, si Logo est null) le logo.
+    /// </summary>
+    public async Task Enregistrer(ParametreAgence saisie, bool changerLogo, int acteurId)
+    {
+        ArgumentNullException.ThrowIfNull(saisie);
+        await ControleAcces.VerifierRole(_db, acteurId, RoleUtilisateur.Admin);
+
+        if (string.IsNullOrWhiteSpace(saisie.NomAgence))
+            throw new InvalidOperationException("Le nom de l'agence est obligatoire.");
+        if (saisie.TauxTaxe < 0 || saisie.TauxTaxe >= 100)
+            throw new InvalidOperationException("Le taux de taxe doit être entre 0 et 100 %.");
+        if (saisie.DelaiExpirationAvantDepartHeures < 0 || saisie.DelaiExpirationAvantDepartHeures > 72)
+            throw new InvalidOperationException("Le délai d'expiration doit être entre 0 et 72 heures.");
+        if (saisie.DelaiDernierMinuteMinutes < 5 || saisie.DelaiDernierMinuteMinutes > 240)
+            throw new InvalidOperationException("Le délai de paiement de dernière minute doit être entre 5 et 240 minutes.");
+        if (saisie.MargeEntreVoyagesHeures < 0 || saisie.MargeEntreVoyagesHeures > 24)
+            throw new InvalidOperationException("La marge entre deux voyages doit être entre 0 et 24 heures.");
+        if (changerLogo && saisie.Logo is { Length: > 2_000_000 })
+            throw new InvalidOperationException("Le logo est trop lourd (2 Mo au maximum).");
+
+        ParametreAgence? p = await _db.ParametresAgence.FirstOrDefaultAsync(x => x.Id == DbInitializer.IdParametres);
+        if (p == null)
         {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-            _journalService = journalService;
+            p = new ParametreAgence { Id = DbInitializer.IdParametres };
+            _db.ParametresAgence.Add(p);
         }
 
-        private static void VerifierAdmin()
-        {
-            var role = SessionManager.UtilisateurCourant?.Role;
-            if (role != RoleUtilisateur.Admin)
-            {
-                throw new UnauthorizedAccessException("Action reservee a l'administrateur.");
-            }
-        }
+        p.NomAgence = saisie.NomAgence.Trim();
+        p.Adresse = saisie.Adresse?.Trim() ?? string.Empty;
+        p.Telephone = saisie.Telephone?.Trim() ?? string.Empty;
+        p.Email = saisie.Email?.Trim() ?? string.Empty;
+        p.NumeroContribuable = saisie.NumeroContribuable?.Trim() ?? string.Empty;
+        p.RegistreCommerce = saisie.RegistreCommerce?.Trim() ?? string.Empty;
+        p.Devise = string.IsNullOrWhiteSpace(saisie.Devise) ? "FCFA" : saisie.Devise.Trim();
+        p.TauxTaxe = Math.Round(saisie.TauxTaxe, 2);
+        p.DelaiExpirationAvantDepartHeures = saisie.DelaiExpirationAvantDepartHeures;
+        p.DelaiDernierMinuteMinutes = saisie.DelaiDernierMinuteMinutes;
+        p.MargeEntreVoyagesHeures = saisie.MargeEntreVoyagesHeures;
+        p.ConditionsGenerales = saisie.ConditionsGenerales?.Trim() ?? string.Empty;
+        if (changerLogo)
+            p.Logo = saisie.Logo is { Length: > 0 } ? saisie.Logo : null;
 
-        public async Task<ParametreAgence> ObtenirAsync()
-        {
-            var parametres = await _context.ParametresAgence
-                .AsNoTracking()
-                .FirstOrDefaultAsync();
-
-            if (parametres != null)
-            {
-                return parametres;
-            }
-
-            // Cree une ligne par defaut si absente
-            var defaut = new ParametreAgence
-            {
-                NomAgence = "Agence Bus",
-                Adresse = "",
-                Telephone = "",
-                Email = "",
-                NumeroContribuable = "",
-                RegistreCommerce = "",
-                Devise = "FCFA",
-                TauxTaxe = 0m,
-                DelaiExpirationAvantDepartHeures = 2,
-                DelaiDernierMinuteMinutes = 30,
-                MargeEntreVoyagesHeures = 2,
-                ConditionsGenerales = ""
-            };
-
-            _context.ParametresAgence.Add(defaut);
-            await _context.SaveChangesAsync();
-            return defaut;
-        }
-
-        public async Task<ParametreAgence> EnregistrerAsync(ParametreAgence miseAJour)
-        {
-            VerifierAdmin();
-
-            if (miseAJour == null)
-            {
-                throw new ArgumentNullException(nameof(miseAJour));
-            }
-
-            if (string.IsNullOrWhiteSpace(miseAJour.NomAgence))
-            {
-                throw new ArgumentException("Le nom de l'agence est obligatoire.");
-            }
-
-            if (miseAJour.TauxTaxe < 0 || miseAJour.TauxTaxe > 100)
-            {
-                throw new ArgumentException("Le taux de taxe doit etre compris entre 0 et 100.");
-            }
-
-            if (miseAJour.DelaiExpirationAvantDepartHeures < 0 ||
-                miseAJour.DelaiDernierMinuteMinutes < 0 ||
-                miseAJour.MargeEntreVoyagesHeures < 0)
-            {
-                throw new ArgumentException("Les delais et marges ne peuvent pas etre negatifs.");
-            }
-
-            var existant = await _context.ParametresAgence.FirstOrDefaultAsync();
-
-            if (existant == null)
-            {
-                miseAJour.Id = 1;
-                _context.ParametresAgence.Add(miseAJour);
-                await _context.SaveChangesAsync();
-                existant = miseAJour;
-            }
-            else
-            {
-                existant.NomAgence = miseAJour.NomAgence.Trim();
-                existant.Adresse = miseAJour.Adresse?.Trim() ?? string.Empty;
-                existant.Telephone = miseAJour.Telephone?.Trim() ?? string.Empty;
-                existant.Email = miseAJour.Email?.Trim() ?? string.Empty;
-                existant.NumeroContribuable = miseAJour.NumeroContribuable?.Trim() ?? string.Empty;
-                existant.RegistreCommerce = miseAJour.RegistreCommerce?.Trim() ?? string.Empty;
-                existant.Devise = string.IsNullOrWhiteSpace(miseAJour.Devise) ? "FCFA" : miseAJour.Devise.Trim();
-                existant.TauxTaxe = miseAJour.TauxTaxe;
-                existant.DelaiExpirationAvantDepartHeures = miseAJour.DelaiExpirationAvantDepartHeures;
-                existant.DelaiDernierMinuteMinutes = miseAJour.DelaiDernierMinuteMinutes;
-                existant.MargeEntreVoyagesHeures = miseAJour.MargeEntreVoyagesHeures;
-                existant.ConditionsGenerales = miseAJour.ConditionsGenerales?.Trim() ?? string.Empty;
-
-                if (miseAJour.Logo != null)
-                {
-                    existant.Logo = miseAJour.Logo;
-                }
-
-                await _context.SaveChangesAsync();
-            }
-
-            if (_journalService != null)
-            {
-                await _journalService.Enregistrer(
-                    SessionManager.UtilisateurCourant?.Id,
-                    "MODIFICATION_PARAMETRES",
-                    "ParametreAgence",
-                    existant.Id,
-                    $"Mise a jour des parametres de l'agence '{existant.NomAgence}'"
-                );
-            }
-
-            return existant;
-        }
+        await _db.SaveChangesAsync();
+        await _journal.Enregistrer(acteurId, "Modification paramètres", nameof(ParametreAgence), p.Id, p.NomAgence);
     }
 }
