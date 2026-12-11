@@ -40,7 +40,17 @@ erDiagram
   PAIEMENT ||--|| RECU : produit
   UTILISATEUR ||--o{ RESERVATION : cree
   UTILISATEUR ||--o{ JOURNALACTIVITE : ecrit
+  UTILISATEUR ||--o{ FACTURE : emet
+  UTILISATEUR ||--o{ PAIEMENT : encaisse
+  UTILISATEUR ||--o{ RECU : emet
+  FACTURE ||--o| PAIEMENT : reglee_par
+  VOYAGE ||--o{ PASSAGER : siege_occupe
 ```
+
+Tables sans relation : `PARAMETREAGENCE` (une seule ligne : identité de
+l'agence, taxe, délais) et `COMPTEUR` (numéros de réservation, facture et
+reçu, attribués dans une transaction). La contrainte d'unicité
+(voyage, siège) sur `PASSAGER` empêche de vendre deux fois le même siège.
 
 ## 3. Sequence : reservation, facture, paiement, recu
 ```mermaid
@@ -59,3 +69,30 @@ sequenceDiagram
   App->>DB: Paiement, statut Payee, recu PDF
   App-->>C2: Recu remis au client
 ```
+
+## 4. Cycle de vie d'une réservation
+```mermaid
+stateDiagram-v2
+  [*] --> EnAttentePaiement : caissier réservation valide (facture émise)
+  EnAttentePaiement --> Payee : caissier paiement encaisse (reçu émis)
+  EnAttentePaiement --> Annulee : caissier réservation ou admin annule
+  EnAttentePaiement --> Expiree : délai de paiement dépassé (contrôle chaque minute)
+  Payee --> Annulee : admin uniquement (ou voyage annulé)
+  Annulee --> [*]
+  Expiree --> [*]
+  Payee --> [*]
+```
+Dans les états Annulee et Expiree, les sièges redeviennent libres.
+
+## 5. Cycle de vie d'un voyage
+```mermaid
+stateDiagram-v2
+  [*] --> Planifie : admin programme (bus et chauffeur libres)
+  Planifie --> EnCours : bouton Départ
+  EnCours --> Termine : bouton Arrivée
+  Planifie --> Annule : bouton Annuler (réservations annulées)
+  Termine --> [*]
+  Annule --> [*]
+```
+Sur la carte : bus au départ (Planifié), en mouvement (En cours), à
+l'arrivée (Terminé).
