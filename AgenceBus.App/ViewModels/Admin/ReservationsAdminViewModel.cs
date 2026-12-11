@@ -1,9 +1,51 @@
-namespace AgenceBus.App.ViewModels.Admin;
+using System.Collections.ObjectModel;
+using System.Windows;
+using AgenceBus.App.Helpers;
 
-// Propriétaire : Membre 3
-// Rôle : ViewModel de ReservationsAdminView : Consultation et annulation des réservations
-// TODO : faire hériter cette classe de ViewModelBase (Helpers/ViewModelBase.cs)
-// quand celle-ci sera écrite, puis ajouter les propriétés et les commandes.
-public class ReservationsAdminViewModel
+namespace AgenceBus.App.ViewModels.Admin
 {
+    public class ReservationsAdminViewModel : ViewModelBase
+    {
+        private string _filtreReservation = string.Empty;
+        private object? _reservationSelectionnee;
+
+        public string FiltreReservation
+        {
+            get => _filtreReservation;
+            set => SetProperty(ref _filtreReservation, value);
+        }
+
+        public object? ReservationSelectionnee
+        {
+            get => _reservationSelectionnee;
+            set => SetProperty(ref _reservationSelectionnee, value);
+        }
+
+        public ObservableCollection<object> Reservations { get; } = new();
+
+        public RelayCommand ActualiserCommand { get; }
+        public RelayCommand AnnulerReservationCommand { get; }
+
+        public ReservationsAdminViewModel()
+        {
+            ActualiserCommand = new RelayCommand(_ => Actualiser());
+            AnnulerReservationCommand = new RelayCommand(_ => AnnulerReservation());
+        }
+
+        private void Actualiser()
+        {
+            // Logique de rechargement des réservations
+        }
+
+        private void AnnulerReservation()
+        {
+            if (ReservationSelectionnee == null)
+            {
+                MessageBox.Show("Veuillez sélectionner une réservation.", "Réservations");
+                return;
+            }
+
+            MessageBox.Show("Réservation annulée.", "Réservations");
+        }
+    }
 }

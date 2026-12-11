@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace AgenceBus.App.Views.Reservations;
+namespace AgenceBus.App.Views.Reservation;
 
 // Propriétaire : Membre 3
 // Rôle : Recherche de voyages par trajet, date, type de bus

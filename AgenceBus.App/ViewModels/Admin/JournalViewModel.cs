@@ -1,9 +1,30 @@
-namespace AgenceBus.App.ViewModels.Admin;
+using System.Collections.ObjectModel;
+using AgenceBus.App.Helpers;
 
-// Propriétaire : Membre 3
-// Rôle : ViewModel de JournalView : Journal d'activité (qui a fait quoi, quand)
-// TODO : faire hériter cette classe de ViewModelBase (Helpers/ViewModelBase.cs)
-// quand celle-ci sera écrite, puis ajouter les propriétés et les commandes.
-public class JournalViewModel
+namespace AgenceBus.App.ViewModels.Admin
 {
+    public class JournalViewModel : ViewModelBase
+    {
+        private string _filtreAction = string.Empty;
+
+        public string FiltreAction
+        {
+            get => _filtreAction;
+            set => SetProperty(ref _filtreAction, value);
+        }
+
+        public ObservableCollection<object> EntreesJournal { get; } = new();
+
+        public RelayCommand ActualiserJournalCommand { get; }
+
+        public JournalViewModel()
+        {
+            ActualiserJournalCommand = new RelayCommand(_ => ActualiserJournal());
+        }
+
+        private void ActualiserJournal()
+        {
+            // Logique de chargement des entrées du journal d'activité
+        }
+    }
 }

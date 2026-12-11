@@ -1,13 +1,12 @@
 using System.Windows.Controls;
 
-namespace AgenceBus.App.Views.Admin;
-
-// Propriétaire : Membre 3
-// Rôle : Fiches du personnel, création des comptes, activer / désactiver
-public partial class PersonnelView : UserControl
+namespace AgenceBus.App.Views.Admin
 {
-    public PersonnelView()
+    public partial class PersonnelView : UserControl
     {
-        InitializeComponent();
+        public PersonnelView()
+        {
+            InitializeComponent();
+        }
     }
 }
