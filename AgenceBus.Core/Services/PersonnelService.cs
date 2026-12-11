@@ -69,4 +69,6 @@ public class PersonnelService
         personnel.Telephone = telephone.Trim();
         personnel.Poste = poste;
         personnel.DateEmbauche = dateEmbauche;
-        await _db.Sa
+        await _db.SaveChangesAsync();
+        await _journal.Enregistrer(acteurId, "Modification personnel", "Personnel", id, $"{personnel.Nom} {personnel.Prenom}");
+    }
