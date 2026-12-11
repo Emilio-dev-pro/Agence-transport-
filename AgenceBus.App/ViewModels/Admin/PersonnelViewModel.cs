@@ -1,119 +1,164 @@
-using System.Collections.ObjectModel;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using AgenceBus.App.Helpers;
+using AgenceBus.Core.Enums;
+using AgenceBus.Core.Models;
+using AgenceBus.Core.Services;
 
 namespace AgenceBus.App.ViewModels.Admin
 {
-    public class PersonnelLigneItem
+    /// <summary>
+    /// Personnel et comptes : fiche (nom, poste, embauche) puis compte de
+    /// connexion (identifiant, mot de passe, rôle selon le poste).
+    /// Les chauffeurs se gèrent dans l'écran Chauffeurs (pas de compte).
+    /// </summary>
+    public class PersonnelViewModel : GestionViewModel<Personnel>
     {
-        public string NomComplet { get; set; } = string.Empty;
-        public string Login { get; set; } = string.Empty;
-        public string Role { get; set; } = string.Empty;
-        public string Statut { get; set; } = string.Empty;
-    }
-
-    public class PersonnelViewModel : ViewModelBase
-    {
-        private string _nomComplet = string.Empty;
-        private string _login = string.Empty;
-        private string _roleSelectionne = "CaissierReservation";
-        private string _statutSelectionne = "Actif";
-        private string _messageStatut = string.Empty;
-        private PersonnelLigneItem? _membreSelectionne;
+        private string _nom = string.Empty;
+        private string _prenom = string.Empty;
+        private string _telephone = string.Empty;
+        private Choix<PostePersonnel?>? _poste;
+        private DateTime? _dateEmbauche = DateTime.Today;
+        private Choix<PostePersonnel?>? _filtrePoste;
 
         public PersonnelViewModel()
         {
-            PersonnelListe = new ObservableCollection<PersonnelLigneItem>
+            Postes = Choix<PostePersonnel?>.DeEnum().Where(p => p.Valeur != PostePersonnel.Chauffeur).ToList();
+            PostesFiltre = Choix<PostePersonnel?>.DeEnum("Tous les postes");
+            _filtrePoste = PostesFiltre[0];
+            CreerCompteCommand = new AsyncCommand(CreerCompte, () => Selection is { Utilisateur: null, Poste: not PostePersonnel.Chauffeur, Actif: true });
+            MotDePasseCommand = new AsyncCommand(ReinitialiserMotDePasse, () => Selection?.Utilisateur != null);
+            CompteActifCommand = new AsyncCommand(BasculerCompte, () => Selection?.Utilisateur != null);
+            FicheActiveCommand = new AsyncCommand(BasculerFiche, () => Selection != null);
+        }
+
+        public List<Choix<PostePersonnel?>> Postes { get; }
+        public List<Choix<PostePersonnel?>> PostesFiltre { get; }
+
+        public string NomPersonnel { get => _nom; set => SetProperty(ref _nom, value); }
+        public string Prenom { get => _prenom; set => SetProperty(ref _prenom, value); }
+        public string Telephone { get => _telephone; set => SetProperty(ref _telephone, value); }
+        public Choix<PostePersonnel?>? Poste { get => _poste; set => SetProperty(ref _poste, value); }
+        public DateTime? DateEmbauche { get => _dateEmbauche; set => SetProperty(ref _dateEmbauche, value); }
+        public Choix<PostePersonnel?>? FiltrePoste { get => _filtrePoste; set { if (SetProperty(ref _filtrePoste, value)) _ = Recharger(); } }
+
+        public string InfoCompte => Selection switch
+        {
+            null => string.Empty,
+            { Poste: PostePersonnel.Chauffeur } => "Chauffeur : pas de compte de connexion (gérer dans l'écran Chauffeurs).",
+            { Utilisateur: null } => "Pas encore de compte de connexion : cliquez sur « Créer le compte ».",
+            { Utilisateur: { } u } => $"Compte « {u.NomUtilisateur} » - rôle {Libelles.De(u.Role)} - {(u.Actif ? "actif" : "DÉSACTIVÉ")}"
+        };
+        public string LibelleCompteActif => Selection?.Utilisateur?.Actif == false ? "Réactiver le compte" : "Désactiver le compte";
+        public string LibelleFicheActive => Selection?.Actif == false ? "Réintégrer" : "Départ de l'agence";
+
+        public ICommand CreerCompteCommand { get; }
+        public ICommand MotDePasseCommand { get; }
+        public ICommand CompteActifCommand { get; }
+        public ICommand FicheActiveCommand { get; }
+
+        protected override string TitreCreation => "Ajouter un membre du personnel";
+        protected override int IdDe(Personnel p) => p.Id;
+        protected override string Nom(Personnel? p) => p?.NomComplet ?? string.Empty;
+
+        protected override Task<List<Personnel>> Lire()
+            => Donnees.Avec(db => new PersonnelService(db).Lister(string.IsNullOrWhiteSpace(Recherche) ? null : Recherche.Trim(), FiltrePoste?.Valeur, true));
+
+        protected override string Resume(List<Personnel> l)
+            => $"{l.Count} personne(s) · {l.Count(p => p.Utilisateur != null)} compte(s) de connexion · {l.Count(p => !p.Actif)} parti(s)";
+
+        protected override void Remplir(Personnel p)
+        {
+            NomPersonnel = p.Nom;
+            Prenom = p.Prenom;
+            Telephone = p.Telephone;
+            DateEmbauche = p.DateEmbauche;
+            Poste = Postes.FirstOrDefault(x => x.Valeur == p.Poste) ?? new Choix<PostePersonnel?>(p.Poste, Libelles.De(p.Poste));
+        }
+
+        protected override void Vider()
+        {
+            NomPersonnel = Prenom = Telephone = string.Empty;
+            DateEmbauche = DateTime.Today;
+            Poste = Postes.First(p => p.Valeur == PostePersonnel.CaissierReservation);
+        }
+
+        protected override void SelectionChangee()
+        {
+            OnPropertyChanged(nameof(InfoCompte));
+            OnPropertyChanged(nameof(LibelleCompteActif));
+            OnPropertyChanged(nameof(LibelleFicheActive));
+        }
+
+        protected override async Task<int> Sauver(int? id)
+        {
+            PostePersonnel poste = Poste?.Valeur ?? throw new InvalidOperationException("Choisissez le poste.");
+            return await Donnees.Avec(async db =>
             {
-                new() { NomComplet = "Alice Mbarga", Login = "admin.alice", Role = "Admin", Statut = "Actif" },
-                new() { NomComplet = "Eric Fotso", Login = "res.eric", Role = "CaissierReservation", Statut = "Actif" },
-                new() { NomComplet = "Nadia Bello", Login = "pay.nadia", Role = "CaissierPaiement", Statut = "Actif" }
-            };
-
-            RolesDisponibles = new ObservableCollection<string>
-            {
-                "Admin",
-                "CaissierReservation",
-                "CaissierPaiement"
-            };
-
-            StatutsDisponibles = new ObservableCollection<string>
-            {
-                "Actif",
-                "Inactif"
-            };
-
-            AjouterMembreCommand = new RelayCommand(_ => AjouterMembre());
-            ActualiserCommand = new RelayCommand(_ => Actualiser());
-        }
-
-        public ObservableCollection<PersonnelLigneItem> PersonnelListe { get; }
-        public ObservableCollection<string> RolesDisponibles { get; }
-        public ObservableCollection<string> StatutsDisponibles { get; }
-
-        public string NomComplet
-        {
-            get => _nomComplet;
-            set => SetProperty(ref _nomComplet, value);
-        }
-
-        public string Login
-        {
-            get => _login;
-            set => SetProperty(ref _login, value);
-        }
-
-        public string RoleSelectionne
-        {
-            get => _roleSelectionne;
-            set => SetProperty(ref _roleSelectionne, value);
-        }
-
-        public string StatutSelectionne
-        {
-            get => _statutSelectionne;
-            set => SetProperty(ref _statutSelectionne, value);
-        }
-
-        public string MessageStatut
-        {
-            get => _messageStatut;
-            set => SetProperty(ref _messageStatut, value);
-        }
-
-        public PersonnelLigneItem? MembreSelectionne
-        {
-            get => _membreSelectionne;
-            set => SetProperty(ref _membreSelectionne, value);
-        }
-
-        public ICommand AjouterMembreCommand { get; }
-        public ICommand ActualiserCommand { get; }
-
-        private void AjouterMembre()
-        {
-            if (string.IsNullOrWhiteSpace(NomComplet) || string.IsNullOrWhiteSpace(Login))
-            {
-                MessageStatut = "Renseignez au moins le nom complet et l'identifiant (login).";
-                return;
-            }
-
-            PersonnelListe.Add(new PersonnelLigneItem
-            {
-                NomComplet = NomComplet.Trim(),
-                Login = Login.Trim().ToLowerInvariant(),
-                Role = RoleSelectionne,
-                Statut = StatutSelectionne
+                var service = new PersonnelService(db);
+                if (id == null)
+                    return (await service.Creer(NomPersonnel, Prenom, Telephone, poste, DateEmbauche ?? DateTime.Today, Donnees.Moi)).Id;
+                await service.Modifier(id.Value, NomPersonnel, Prenom, Telephone, poste, DateEmbauche ?? DateTime.Today, Donnees.Moi);
+                return id.Value;
             });
-
-            NomComplet = string.Empty;
-            Login = string.Empty;
-            MessageStatut = "Membre du personnel ajouté à la liste locale.";
         }
 
-        private void Actualiser()
+        private static RoleUtilisateur RoleDuPoste(PostePersonnel poste) => poste switch
         {
-            MessageStatut = $"Liste actualisée ({PersonnelListe.Count} membres).";
+            PostePersonnel.Admin => RoleUtilisateur.Admin,
+            PostePersonnel.CaissierPaiement => RoleUtilisateur.CaissierPaiement,
+            _ => RoleUtilisateur.CaissierReservation
+        };
+
+        private async Task CreerCompte()
+        {
+            if (Selection is not Personnel p)
+                return;
+            string propose = (p.Prenom.Length > 0 ? p.Prenom[..1] : "") + p.Nom;
+            string? identifiant = Dialogues.DemanderTexte("Créer le compte",
+                $"Identifiant de connexion pour {p.NomComplet} ({Libelles.De(p.Poste)}) :", propose.ToLowerInvariant().Replace(" ", ""), obligatoire: true);
+            if (identifiant == null)
+                return;
+            string? mdp = Dialogues.DemanderTexte("Créer le compte",
+                $"Mot de passe initial (au moins {UtilisateurService.LongueurMinMotDePasse} caractères) - à communiquer à la personne :",
+                obligatoire: true, motDePasse: true);
+            if (mdp == null)
+                return;
+            await Agir(() => Donnees.Avec(db => new UtilisateurService(db).Creer(p.Id, identifiant.Trim(), mdp, RoleDuPoste(p.Poste), Donnees.Moi)),
+                $"Compte « {identifiant.Trim()} » créé pour {p.NomComplet}.");
+        }
+
+        private async Task ReinitialiserMotDePasse()
+        {
+            if (Selection?.Utilisateur is not Utilisateur u)
+                return;
+            string? mdp = Dialogues.DemanderTexte("Réinitialiser le mot de passe",
+                $"Nouveau mot de passe pour « {u.NomUtilisateur} » :", obligatoire: true, motDePasse: true);
+            if (mdp == null)
+                return;
+            await Agir(() => Donnees.Avec(db => new UtilisateurService(db).ChangerMotDePasse(u.Id, mdp, Donnees.Moi)),
+                $"Mot de passe de « {u.NomUtilisateur} » changé.");
+        }
+
+        private async Task BasculerCompte()
+        {
+            if (Selection?.Utilisateur is not Utilisateur u)
+                return;
+            await Agir(() => Donnees.Avec(db => new UtilisateurService(db).ChangerEtat(u.Id, !u.Actif, Donnees.Moi)),
+                u.Actif ? $"Compte « {u.NomUtilisateur} » désactivé : connexion impossible." : $"Compte « {u.NomUtilisateur} » réactivé.");
+        }
+
+        private async Task BasculerFiche()
+        {
+            if (Selection is not Personnel p)
+                return;
+            if (p.Actif && !Dialogues.Confirmer($"Enregistrer le départ de {p.NomComplet} ?\nSon compte de connexion sera aussi désactivé."))
+                return;
+            await Agir(() => Donnees.Avec(db => new PersonnelService(db).ChangerEtat(p.Id, !p.Actif, Donnees.Moi)),
+                p.Actif ? $"{p.NomComplet} ne fait plus partie du personnel actif." : $"{p.NomComplet} réintégré.");
         }
     }
 }

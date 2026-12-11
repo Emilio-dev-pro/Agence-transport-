@@ -5,90 +5,83 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0"
-                   Text="Gestion du Personnel &amp; Comptes"
-                   Style="{StaticResource TitrePageStyle}" />
+        <TextBlock Grid.Row="0" Text="Personnel et comptes" Style="{StaticResource TitrePageStyle}" />
 
-        <!-- Bloc ajout rapide -->
-        <Border Grid.Row="1"
-                Style="{StaticResource CarteStyle}"
-                Margin="0,0,0,16">
-            <WrapPanel VerticalAlignment="Center">
-                <StackPanel Margin="0,0,12,0" Width="180">
-                    <TextBlock Text="Nom complet" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding NomComplet, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
+        <StackPanel Grid.Row="1">
+            <Border Style="{StaticResource BandeauSuccesStyle}" Visibility="{Binding AMessageSucces, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageSucces}" TextWrapping="Wrap" Foreground="#065F46" />
+            </Border>
+            <Border Style="{StaticResource BandeauErreurStyle}" Visibility="{Binding AMessageErreur, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageErreur}" TextWrapping="Wrap" Foreground="#991B1B" />
+            </Border>
+        </StackPanel>
+
+        <Border Grid.Row="2" Style="{StaticResource CarteStyle}" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="{Binding TitreFormulaire}" Style="{StaticResource SousTitreStyle}" />
+                <WrapPanel VerticalAlignment="Center">
+                    <StackPanel Margin="0,0,12,6" Width="150">
+                        <TextBlock Text="Nom *" Style="{StaticResource LibelleChampStyle}" />
+                        <TextBox Text="{Binding NomPersonnel, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="150">
+                        <TextBlock Text="Prénom *" Style="{StaticResource LibelleChampStyle}" />
+                        <TextBox Text="{Binding Prenom, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="130">
+                        <TextBlock Text="Téléphone *" Style="{StaticResource LibelleChampStyle}" />
+                        <TextBox Text="{Binding Telephone, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="180">
+                        <TextBlock Text="Poste *" Style="{StaticResource LibelleChampStyle}" />
+                        <ComboBox ItemsSource="{Binding Postes}" SelectedItem="{Binding Poste}" DisplayMemberPath="Libelle" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="140">
+                        <TextBlock Text="Date d'embauche" Style="{StaticResource LibelleChampStyle}" />
+                        <DatePicker SelectedDate="{Binding DateEmbauche}" />
+                    </StackPanel>
+                    <Button Content="{Binding LibelleEnregistrer}" Command="{Binding EnregistrerCommand}"
+                            Style="{StaticResource BoutonPrimaireStyle}" VerticalAlignment="Bottom" Margin="0,0,8,6" />
+                    <Button Content="Nouveau" Command="{Binding NouveauCommand}"
+                            Style="{StaticResource BoutonSecondaireStyle}" VerticalAlignment="Bottom" Margin="0,0,8,6" />
+                </WrapPanel>
+                <StackPanel Margin="0,8,0,0" Visibility="{Binding EnModification, Converter={StaticResource VisibiliteConverter}}">
+                    <TextBlock Text="{Binding InfoCompte}" FontWeight="SemiBold" Foreground="{StaticResource PinceauPrimaire}" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <Button Content="Créer le compte" Command="{Binding CreerCompteCommand}" Style="{StaticResource BoutonPrimaireStyle}" Margin="0,0,8,0" />
+                        <Button Content="Réinitialiser le mot de passe" Command="{Binding MotDePasseCommand}" Style="{StaticResource BoutonSecondaireStyle}" Margin="0,0,8,0" />
+                        <Button Content="{Binding LibelleCompteActif}" Command="{Binding CompteActifCommand}" Style="{StaticResource BoutonSecondaireStyle}" Margin="0,0,8,0" />
+                        <Button Content="{Binding LibelleFicheActive}" Command="{Binding FicheActiveCommand}" Style="{StaticResource BoutonDangerStyle}" />
+                    </WrapPanel>
                 </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="150">
-                    <TextBlock Text="Identifiant (Login)" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding Login, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="180">
-                    <TextBlock Text="Rôle" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding RolesDisponibles}"
-                              SelectedItem="{Binding RoleSelectionne}"
-                              Padding="6"
-                              FontSize="14" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="130">
-                    <TextBlock Text="Statut" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding StatutsDisponibles}"
-                              SelectedItem="{Binding StatutSelectionne}"
-                              Padding="6"
-                              FontSize="14" />
-                </StackPanel>
-
-                <Button Content="Ajouter"
-                        Command="{Binding AjouterMembreCommand}"
-                        Style="{StaticResource BoutonPrimaireStyle}"
-                        VerticalAlignment="Bottom"
-                        Margin="0,0,8,0" />
-
-                <Button Content="Actualiser"
-                        Command="{Binding ActualiserCommand}"
-                        VerticalAlignment="Bottom"
-                        Padding="12,8" />
-
-                <TextBlock Text="{Binding MessageStatut}"
-                           Foreground="{StaticResource PinceauTexteSecondaire}"
-                           VerticalAlignment="Center"
-                           Margin="12,0,0,0" />
-            </WrapPanel>
+            </StackPanel>
         </Border>
 
-        <!-- Liste du personnel -->
-        <Border Grid.Row="2" Style="{StaticResource CarteStyle}">
-            <DataGrid ItemsSource="{Binding PersonnelListe}"
-                      SelectedItem="{Binding MembreSelectionne}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      CanUserAddRows="False"
-                      RowHeight="34"
-                      FontSize="14">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Nom complet" Binding="{Binding NomComplet}" Width="*" />
-                    <DataGridTextColumn Header="Identifiant" Binding="{Binding Login}" Width="*" />
-                    <DataGridTextColumn Header="Rôle" Binding="{Binding Role}" Width="*" />
-                    <DataGridTemplateColumn Header="Statut" Width="140">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Statut}"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0"
-                                           Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                </DataGrid.Columns>
-            </DataGrid>
+        <Border Grid.Row="3" Style="{StaticResource CarteStyle}">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <TextBox Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged, Delay=400}" Width="220"
+                             Style="{StaticResource ChampTexteStyle}" ToolTip="Rechercher (nom, téléphone...)" Margin="0,0,10,0" />
+                    <ComboBox ItemsSource="{Binding PostesFiltre}" SelectedItem="{Binding FiltrePoste}" DisplayMemberPath="Libelle" Width="180" Margin="0,0,10,0" />
+                    <Button Content="Actualiser" Command="{Binding ActualiserCommand}" Style="{StaticResource BoutonSecondaireStyle}" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding MessageStatut}" Foreground="{StaticResource PinceauTexteSecondaire}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <DataGrid ItemsSource="{Binding Liste}" SelectedItem="{Binding Selection}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Nom" Binding="{Binding NomComplet}" Width="*" />
+                        <DataGridTextColumn Header="Poste" Binding="{Binding Poste, Converter={StaticResource LibelleConverter}}" Width="160" />
+                        <DataGridTextColumn Header="Téléphone" Binding="{Binding Telephone}" Width="120" />
+                        <DataGridTextColumn Header="Identifiant" Binding="{Binding Utilisateur.NomUtilisateur}" Width="130" />
+                        <DataGridTextColumn Header="Rôle" Binding="{Binding Utilisateur.Role, Converter={StaticResource LibelleConverter}}" Width="160" />
+                        <DataGridTextColumn Header="Compte actif" Binding="{Binding Utilisateur.Actif, Converter={StaticResource LibelleConverter}}" Width="100" />
+                        <DataGridTextColumn Header="Dans l'agence" Binding="{Binding Actif, Converter={StaticResource LibelleConverter}}" Width="100" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

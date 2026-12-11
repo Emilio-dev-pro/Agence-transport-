@@ -5,82 +5,85 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0"
-                   Text="Gestion des Bus"
-                   Style="{StaticResource TitrePageStyle}" />
+        <TextBlock Grid.Row="0" Text="Gestion des Bus" Style="{StaticResource TitrePageStyle}" />
 
-        <!-- Bloc ajout rapide -->
-        <Border Grid.Row="1"
-                Style="{StaticResource CarteStyle}"
-                Margin="0,0,0,16">
-            <WrapPanel VerticalAlignment="Center">
-                <StackPanel Margin="0,0,12,0" Width="180">
-                    <TextBlock Text="Immatriculation" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding NouvelleImmatriculation, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
+        <StackPanel Grid.Row="1">
+            <Border Style="{StaticResource BandeauSuccesStyle}" Visibility="{Binding AMessageSucces, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageSucces}" TextWrapping="Wrap" Foreground="#065F46" />
+            </Border>
+            <Border Style="{StaticResource BandeauErreurStyle}" Visibility="{Binding AMessageErreur, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageErreur}" TextWrapping="Wrap" Foreground="#991B1B" />
+            </Border>
+        </StackPanel>
+
+        <!-- Formulaire : ajout ou modification du bus sélectionné -->
+        <Border Grid.Row="2" Style="{StaticResource CarteStyle}" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="{Binding TitreFormulaire}" Style="{StaticResource SousTitreStyle}" />
+                <WrapPanel VerticalAlignment="Center">
+                    <StackPanel Margin="0,0,12,6" Width="170">
+                        <TextBlock Text="Immatriculation *" Style="{StaticResource LibelleChampStyle}" />
+                        <TextBox Text="{Binding Immatriculation, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="140">
+                        <TextBlock Text="Classe (type de bus) *" Style="{StaticResource LibelleChampStyle}" />
+                        <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" DisplayMemberPath="Libelle" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="100">
+                        <TextBlock Text="Places *" Style="{StaticResource LibelleChampStyle}" />
+                        <TextBox Text="{Binding Capacite, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="150">
+                        <TextBlock Text="État" Style="{StaticResource LibelleChampStyle}" />
+                        <ComboBox ItemsSource="{Binding StatutsBus}" SelectedItem="{Binding Statut}" DisplayMemberPath="Libelle" />
+                    </StackPanel>
+                    <Button Content="{Binding LibelleEnregistrer}" Command="{Binding EnregistrerCommand}"
+                            Style="{StaticResource BoutonPrimaireStyle}" VerticalAlignment="Bottom" Margin="0,0,8,6" />
+                    <Button Content="Nouveau" Command="{Binding NouveauCommand}"
+                            Style="{StaticResource BoutonSecondaireStyle}" VerticalAlignment="Bottom" Margin="0,0,8,6" />
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
+                            Visibility="{Binding EnModification, Converter={StaticResource VisibiliteConverter}}">
+                    <Button Content="{Binding LibelleMaintenance}" Command="{Binding MaintenanceCommand}"
+                            Style="{StaticResource BoutonSecondaireStyle}" Margin="0,0,8,0" />
+                    <Button Content="{Binding LibelleRetrait}" Command="{Binding RetirerCommand}"
+                            Style="{StaticResource BoutonDangerStyle}" />
                 </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="150">
-                    <TextBlock Text="Type de bus" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding TypesBusDisponibles}"
-                              SelectedItem="{Binding NouveauType}"
-                              Padding="6"
-                              FontSize="14" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="110">
-                    <TextBlock Text="Capacité" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding NouvelleCapacite, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
-                </StackPanel>
-
-                <Button Content="Ajouter"
-                        Command="{Binding AjouterBusCommand}"
-                        Style="{StaticResource BoutonPrimaireStyle}"
-                        VerticalAlignment="Bottom"
-                        Margin="0,0,8,0" />
-
-                <Button Content="Actualiser"
-                        Command="{Binding ActualiserCommand}"
-                        VerticalAlignment="Bottom"
-                        Padding="12,8" />
-
-                <TextBlock Text="{Binding MessageStatut}"
-                           Foreground="{StaticResource PinceauTexteSecondaire}"
-                           VerticalAlignment="Center"
-                           Margin="12,0,0,0" />
-            </WrapPanel>
+            </StackPanel>
         </Border>
 
         <!-- Liste des bus -->
-        <Border Grid.Row="2" Style="{StaticResource CarteStyle}">
-            <DataGrid ItemsSource="{Binding BusListe}"
-                      SelectedItem="{Binding BusSelectionne}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      CanUserAddRows="False"
-                      RowHeight="34"
-                      FontSize="14">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Immatriculation" Binding="{Binding Immatriculation}" Width="*" />
-                    <DataGridTextColumn Header="Type" Binding="{Binding TypeBus}" Width="*" />
-                    <DataGridTextColumn Header="Places" Binding="{Binding Capacite}" Width="120" />
-                    <DataGridTemplateColumn Header="Statut" Width="160">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Statut}"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0"
-                                           Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                </DataGrid.Columns>
-            </DataGrid>
+        <Border Grid.Row="3" Style="{StaticResource CarteStyle}">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <TextBox Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged, Delay=400}" Width="200"
+                             Style="{StaticResource ChampTexteStyle}" ToolTip="Rechercher une immatriculation" Margin="0,0,10,0" />
+                    <ComboBox ItemsSource="{Binding TypesFiltre}" SelectedItem="{Binding FiltreType}" DisplayMemberPath="Libelle" Width="150" Margin="0,0,10,0" />
+                    <CheckBox Content="Afficher les bus retirés" IsChecked="{Binding InclureRetires}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button Content="Actualiser" Command="{Binding ActualiserCommand}" Style="{StaticResource BoutonSecondaireStyle}" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding MessageStatut}" Foreground="{StaticResource PinceauTexteSecondaire}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <DataGrid ItemsSource="{Binding Liste}" SelectedItem="{Binding Selection}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Immatriculation" Binding="{Binding Immatriculation}" Width="*" />
+                        <DataGridTextColumn Header="Classe" Binding="{Binding Type}" Width="140" />
+                        <DataGridTextColumn Header="Places" Binding="{Binding Capacite}" Width="100" />
+                        <DataGridTemplateColumn Header="État" Width="160">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Statut, Converter={StaticResource LibelleConverter}}" Style="{StaticResource CelluleStatutStyle}"
+                                               Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Dans la flotte" Binding="{Binding Actif, Converter={StaticResource LibelleConverter}}" Width="120" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

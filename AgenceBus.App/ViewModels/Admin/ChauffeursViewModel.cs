@@ -1,108 +1,101 @@
-using System.Collections.ObjectModel;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using AgenceBus.App.Helpers;
+using AgenceBus.Core.Enums;
+using AgenceBus.Core.Models;
+using AgenceBus.Core.Services;
 
 namespace AgenceBus.App.ViewModels.Admin
 {
-    public class ChauffeurLigneItem
+    /// <summary>Chauffeurs : fiche personnel + permis ; disponibilité ; alerte permis bientôt expiré.</summary>
+    public class ChauffeursViewModel : GestionViewModel<Chauffeur>
     {
-        public string NomComplet { get; set; } = string.Empty;
-        public string NumeroPermis { get; set; } = string.Empty;
-        public string Telephone { get; set; } = string.Empty;
-        public string Statut { get; set; } = string.Empty;
-    }
-
-    public class ChauffeursViewModel : ViewModelBase
-    {
-        private string _nomComplet = string.Empty;
-        private string _numeroPermis = string.Empty;
+        private string _nom = string.Empty;
+        private string _prenom = string.Empty;
         private string _telephone = string.Empty;
-        private string _statutSelectionne = "Disponible";
-        private string _messageStatut = string.Empty;
-        private ChauffeurLigneItem? _chauffeurSelectionne;
+        private DateTime? _dateEmbauche = DateTime.Today;
+        private string _permis = string.Empty;
+        private DateTime? _expirationPermis = DateTime.Today.AddYears(2);
+        private bool _inclureInactifs;
 
         public ChauffeursViewModel()
         {
-            ChauffeursListe = new ObservableCollection<ChauffeurLigneItem>
+            DisponibiliteCommand = new AsyncCommand(BasculerDisponibilite, () => Selection != null);
+        }
+
+        public string NomChauffeur { get => _nom; set => SetProperty(ref _nom, value); }
+        public string Prenom { get => _prenom; set => SetProperty(ref _prenom, value); }
+        public string Telephone { get => _telephone; set => SetProperty(ref _telephone, value); }
+        public DateTime? DateEmbauche { get => _dateEmbauche; set => SetProperty(ref _dateEmbauche, value); }
+        public string Permis { get => _permis; set => SetProperty(ref _permis, value); }
+        public DateTime? ExpirationPermis { get => _expirationPermis; set => SetProperty(ref _expirationPermis, value); }
+        public bool InclureInactifs { get => _inclureInactifs; set { if (SetProperty(ref _inclureInactifs, value)) _ = Recharger(); } }
+
+        public bool EmbaucheModifiable => !EnModification;
+        public string LibelleDisponibilite => Selection?.Statut == StatutChauffeur.Indisponible ? "Rendre disponible" : "Rendre indisponible (congé, maladie...)";
+        public ICommand DisponibiliteCommand { get; }
+
+        protected override string TitreCreation => "Ajouter un chauffeur";
+        protected override int IdDe(Chauffeur c) => c.Id;
+        protected override string Nom(Chauffeur? c) => c?.Personnel.NomComplet ?? string.Empty;
+
+        protected override Task<List<Chauffeur>> Lire()
+            => Donnees.Avec(db => new ChauffeurService(db).Lister(string.IsNullOrWhiteSpace(Recherche) ? null : Recherche.Trim(), null, InclureInactifs));
+
+        protected override string Resume(List<Chauffeur> l)
+        {
+            int bientot = l.Count(c => c.DateExpirationPermis < DateTime.Today.AddDays(60));
+            return $"{l.Count} chauffeur(s) · {l.Count(c => c.Statut == StatutChauffeur.Actif)} disponible(s)"
+                   + (bientot > 0 ? $" · ATTENTION : {bientot} permis expire(nt) dans moins de 60 jours" : "");
+        }
+
+        protected override void Remplir(Chauffeur c)
+        {
+            NomChauffeur = c.Personnel.Nom;
+            Prenom = c.Personnel.Prenom;
+            Telephone = c.Personnel.Telephone;
+            DateEmbauche = c.Personnel.DateEmbauche;
+            Permis = c.NumeroPermis;
+            ExpirationPermis = c.DateExpirationPermis;
+        }
+
+        protected override void Vider()
+        {
+            NomChauffeur = Prenom = Telephone = Permis = string.Empty;
+            DateEmbauche = DateTime.Today;
+            ExpirationPermis = DateTime.Today.AddYears(2);
+        }
+
+        protected override void SelectionChangee()
+        {
+            OnPropertyChanged(nameof(EmbaucheModifiable));
+            OnPropertyChanged(nameof(LibelleDisponibilite));
+        }
+
+        protected override async Task<int> Sauver(int? id)
+        {
+            if (ExpirationPermis is not DateTime expiration)
+                throw new InvalidOperationException("Indiquez la date d'expiration du permis.");
+            return await Donnees.Avec(async db =>
             {
-                new() { NomComplet = "Paul Kamga", NumeroPermis = "PRM-2021-8841", Telephone = "+237 670 11 22 33", Statut = "Disponible" },
-                new() { NomComplet = "Jean-Marc Ndongo", NumeroPermis = "PRM-2020-4519", Telephone = "+237 695 44 55 66", Statut = "EnService" },
-                new() { NomComplet = "Samuel Tchoumi", NumeroPermis = "PRM-2022-9032", Telephone = "+237 655 77 88 99", Statut = "Disponible" }
-            };
-
-            StatutsDisponibles = new ObservableCollection<string> { "Disponible", "EnService", "Indisponible" };
-
-            AjouterChauffeurCommand = new RelayCommand(_ => AjouterChauffeur());
-            ActualiserCommand = new RelayCommand(_ => Actualiser());
-        }
-
-        public ObservableCollection<ChauffeurLigneItem> ChauffeursListe { get; }
-        public ObservableCollection<string> StatutsDisponibles { get; }
-
-        public string NomComplet
-        {
-            get => _nomComplet;
-            set => SetProperty(ref _nomComplet, value);
-        }
-
-        public string NumeroPermis
-        {
-            get => _numeroPermis;
-            set => SetProperty(ref _numeroPermis, value);
-        }
-
-        public string Telephone
-        {
-            get => _telephone;
-            set => SetProperty(ref _telephone, value);
-        }
-
-        public string StatutSelectionne
-        {
-            get => _statutSelectionne;
-            set => SetProperty(ref _statutSelectionne, value);
-        }
-
-        public string MessageStatut
-        {
-            get => _messageStatut;
-            set => SetProperty(ref _messageStatut, value);
-        }
-
-        public ChauffeurLigneItem? ChauffeurSelectionne
-        {
-            get => _chauffeurSelectionne;
-            set => SetProperty(ref _chauffeurSelectionne, value);
-        }
-
-        public ICommand AjouterChauffeurCommand { get; }
-        public ICommand ActualiserCommand { get; }
-
-        private void AjouterChauffeur()
-        {
-            if (string.IsNullOrWhiteSpace(NomComplet) || string.IsNullOrWhiteSpace(NumeroPermis))
-            {
-                MessageStatut = "Renseignez au moins le nom complet et le numéro de permis.";
-                return;
-            }
-
-            ChauffeursListe.Add(new ChauffeurLigneItem
-            {
-                NomComplet = NomComplet.Trim(),
-                NumeroPermis = NumeroPermis.Trim().ToUpperInvariant(),
-                Telephone = Telephone.Trim(),
-                Statut = StatutSelectionne
+                var service = new ChauffeurService(db);
+                if (id == null)
+                    return (await service.Creer(NomChauffeur, Prenom, Telephone, DateEmbauche ?? DateTime.Today, Permis, expiration, Donnees.Moi)).Id;
+                await service.Modifier(id.Value, NomChauffeur, Prenom, Telephone, Permis, expiration, Donnees.Moi);
+                return id.Value;
             });
-
-            NomComplet = string.Empty;
-            NumeroPermis = string.Empty;
-            Telephone = string.Empty;
-            MessageStatut = "Chauffeur ajouté à la liste locale.";
         }
 
-        private void Actualiser()
+        private async Task BasculerDisponibilite()
         {
-            MessageStatut = $"Liste actualisée ({ChauffeursListe.Count} chauffeurs).";
+            if (Selection is not Chauffeur c)
+                return;
+            StatutChauffeur nouveau = c.Statut == StatutChauffeur.Actif ? StatutChauffeur.Indisponible : StatutChauffeur.Actif;
+            await Agir(() => Donnees.Avec(db => new ChauffeurService(db).ChangerStatut(c.Id, nouveau, Donnees.Moi)),
+                $"{c.Personnel.NomComplet} : {Libelles.De(nouveau).ToLowerInvariant()}.");
         }
     }
 }

@@ -1,55 +1,79 @@
 <UserControl x:Class="AgenceBus.App.Views.Admin.RapportsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="#F4F6F9">
-    <Grid Margin="24">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="400" />
+        </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.Row="0"
-                   Text="Rapports"
-                   FontSize="24"
-                   FontWeight="Bold"
-                   Foreground="#1E293B"
-                   Margin="0,0,0,16" />
+        <TextBlock Grid.ColumnSpan="2" Text="Rapports et recettes" Style="{StaticResource TitrePageStyle}" />
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+            <Border Style="{StaticResource BandeauSuccesStyle}" Visibility="{Binding AMessageSucces, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageSucces}" TextWrapping="Wrap" Foreground="#065F46" />
+            </Border>
+            <Border Style="{StaticResource BandeauErreurStyle}" Visibility="{Binding AMessageErreur, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageErreur}" TextWrapping="Wrap" Foreground="#991B1B" />
+            </Border>
+        </StackPanel>
 
-        <Border Grid.Row="1"
-                Background="White"
-                CornerRadius="8"
-                Padding="16"
-                Margin="0,0,0,16">
-            <WrapPanel VerticalAlignment="Center">
-                <DatePicker SelectedDate="{Binding DateDebut}"
-                            Margin="0,0,12,0"
-                            VerticalContentAlignment="Center" />
-                <DatePicker SelectedDate="{Binding DateFin}"
-                            Margin="0,0,12,0"
-                            VerticalContentAlignment="Center" />
-                <Button Content="Générer"
-                        Width="110"
-                        Height="34"
-                        Command="{Binding GenererRapportCommand}" />
-            </WrapPanel>
+        <!-- Recettes sur une période -->
+        <Border Grid.Row="2" Style="{StaticResource CarteStyle}" Margin="0,0,12,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="Recettes encaissées" Style="{StaticResource SousTitreStyle}" />
+                    <WrapPanel Margin="0,0,0,8">
+                        <StackPanel Margin="0,0,10,0" Width="140">
+                            <TextBlock Text="Du" Style="{StaticResource LibelleChampStyle}" />
+                            <DatePicker SelectedDate="{Binding DateDebut}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,0" Width="140">
+                            <TextBlock Text="Au" Style="{StaticResource LibelleChampStyle}" />
+                            <DatePicker SelectedDate="{Binding DateFin}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,0" Width="150">
+                            <TextBlock Text="Regrouper" Style="{StaticResource LibelleChampStyle}" />
+                            <ComboBox ItemsSource="{Binding Regroupements}" SelectedItem="{Binding Regroupement}" DisplayMemberPath="Libelle" />
+                        </StackPanel>
+                        <Button Content="Actualiser" Command="{Binding GenererRapportCommand}" Style="{StaticResource BoutonSecondaireStyle}" VerticalAlignment="Bottom" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Totaux}" FontWeight="SemiBold" Foreground="{StaticResource PinceauPrimaire}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding LignesRapport}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Jour / Trajet / Caissier" Binding="{Binding Libelle}" Width="*" />
+                        <DataGridTextColumn Header="Paiements" Binding="{Binding NbPaiements}" Width="90" />
+                        <DataGridTextColumn Header="Espèces" Binding="{Binding TotalEspeces, Converter={StaticResource MontantConverter}}" Width="120" />
+                        <DataGridTextColumn Header="Mobile Money" Binding="{Binding TotalMobileMoney, Converter={StaticResource MontantConverter}}" Width="120" />
+                        <DataGridTextColumn Header="Total" Binding="{Binding Total, Converter={StaticResource MontantConverter}}" Width="120" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
         </Border>
 
-        <Border Grid.Row="2"
-                Background="White"
-                CornerRadius="8"
-                Padding="12">
-            <DataGrid ItemsSource="{Binding LignesRapport, FallbackValue={x:Null}}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      CanUserAddRows="False"
-                      RowHeight="36">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Indicateur / Trajet" Binding="{Binding Libelle}" Width="*" />
-                    <DataGridTextColumn Header="Nb Réservations" Binding="{Binding NombreReservations}" Width="150" />
-                    <DataGridTextColumn Header="Recettes (FCFA)" Binding="{Binding Recettes, StringFormat=N0}" Width="160" />
-                </DataGrid.Columns>
-            </DataGrid>
+        <!-- Clôtures de caisse d'un jour -->
+        <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource CarteStyle}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="Clôtures de caisse" Style="{StaticResource SousTitreStyle}" />
+                    <DockPanel Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Content="Imprimer (PDF)" Command="{Binding ImprimerClotureCommand}" Style="{StaticResource BoutonPrimaireStyle}" />
+                        <DatePicker SelectedDate="{Binding JourCloture}" Margin="0,0,10,0" />
+                    </DockPanel>
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding Clotures}" SelectedItem="{Binding ClotureSelectionnee}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Caissier" Binding="{Binding Caissier}" Width="*" />
+                        <DataGridTextColumn Header="Paiements" Binding="{Binding NbPaiements}" Width="75" />
+                        <DataGridTextColumn Header="Total" Binding="{Binding Total, Converter={StaticResource MontantConverter}}" Width="110" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

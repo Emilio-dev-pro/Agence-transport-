@@ -5,88 +5,87 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0"
-                   Text="Gestion des Chauffeurs"
-                   Style="{StaticResource TitrePageStyle}" />
+        <TextBlock Grid.Row="0" Text="Gestion des Chauffeurs" Style="{StaticResource TitrePageStyle}" />
 
-        <!-- Bloc ajout rapide -->
-        <Border Grid.Row="1"
-                Style="{StaticResource CarteStyle}"
-                Margin="0,0,0,16">
-            <WrapPanel VerticalAlignment="Center">
-                <StackPanel Margin="0,0,12,0" Width="190">
-                    <TextBlock Text="Nom complet" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding NomComplet, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
+        <StackPanel Grid.Row="1">
+            <Border Style="{StaticResource BandeauSuccesStyle}" Visibility="{Binding AMessageSucces, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageSucces}" TextWrapping="Wrap" Foreground="#065F46" />
+            </Border>
+            <Border Style="{StaticResource BandeauErreurStyle}" Visibility="{Binding AMessageErreur, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageErreur}" TextWrapping="Wrap" Foreground="#991B1B" />
+            </Border>
+        </StackPanel>
+
+        <Border Grid.Row="2" Style="{StaticResource CarteStyle}" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="{Binding TitreFormulaire}" Style="{StaticResource SousTitreStyle}" />
+                <WrapPanel VerticalAlignment="Center">
+                    <StackPanel Margin="0,0,12,6" Width="150">
+                        <TextBlock Text="Nom *" Style="{StaticResource LibelleChampStyle}" />
+                        <TextBox Text="{Binding NomChauffeur, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="150">
+                        <TextBlock Text="Prénom *" Style="{StaticResource LibelleChampStyle}" />
+                        <TextBox Text="{Binding Prenom, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="130">
+                        <TextBlock Text="Téléphone *" Style="{StaticResource LibelleChampStyle}" />
+                        <TextBox Text="{Binding Telephone, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="140">
+                        <TextBlock Text="Date d'embauche" Style="{StaticResource LibelleChampStyle}" />
+                        <DatePicker SelectedDate="{Binding DateEmbauche}" IsEnabled="{Binding EmbaucheModifiable}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="140">
+                        <TextBlock Text="N° de permis *" Style="{StaticResource LibelleChampStyle}" />
+                        <TextBox Text="{Binding Permis, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,6" Width="150">
+                        <TextBlock Text="Permis valable jusqu'au *" Style="{StaticResource LibelleChampStyle}" />
+                        <DatePicker SelectedDate="{Binding ExpirationPermis}" />
+                    </StackPanel>
+                    <Button Content="{Binding LibelleEnregistrer}" Command="{Binding EnregistrerCommand}"
+                            Style="{StaticResource BoutonPrimaireStyle}" VerticalAlignment="Bottom" Margin="0,0,8,6" />
+                    <Button Content="Nouveau" Command="{Binding NouveauCommand}"
+                            Style="{StaticResource BoutonSecondaireStyle}" VerticalAlignment="Bottom" Margin="0,0,8,6" />
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding EnModification, Converter={StaticResource VisibiliteConverter}}">
+                    <Button Content="{Binding LibelleDisponibilite}" Command="{Binding DisponibiliteCommand}" Style="{StaticResource BoutonSecondaireStyle}" />
                 </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="170">
-                    <TextBlock Text="N° de permis" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding NumeroPermis, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="165">
-                    <TextBlock Text="Téléphone" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding Telephone, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="150">
-                    <TextBlock Text="Statut" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding StatutsDisponibles}"
-                              SelectedItem="{Binding StatutSelectionne}"
-                              Padding="6"
-                              FontSize="14" />
-                </StackPanel>
-
-                <Button Content="Ajouter"
-                        Command="{Binding AjouterChauffeurCommand}"
-                        Style="{StaticResource BoutonPrimaireStyle}"
-                        VerticalAlignment="Bottom"
-                        Margin="0,0,8,0" />
-
-                <Button Content="Actualiser"
-                        Command="{Binding ActualiserCommand}"
-                        VerticalAlignment="Bottom"
-                        Padding="12,8" />
-
-                <TextBlock Text="{Binding MessageStatut}"
-                           Foreground="{StaticResource PinceauTexteSecondaire}"
-                           VerticalAlignment="Center"
-                           Margin="12,0,0,0" />
-            </WrapPanel>
+            </StackPanel>
         </Border>
 
-        <!-- Liste des chauffeurs -->
-        <Border Grid.Row="2" Style="{StaticResource CarteStyle}">
-            <DataGrid ItemsSource="{Binding ChauffeursListe}"
-                      SelectedItem="{Binding ChauffeurSelectionne}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      CanUserAddRows="False"
-                      RowHeight="34"
-                      FontSize="14">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Nom complet" Binding="{Binding NomComplet}" Width="*" />
-                    <DataGridTextColumn Header="N° Permis" Binding="{Binding NumeroPermis}" Width="*" />
-                    <DataGridTextColumn Header="Téléphone" Binding="{Binding Telephone}" Width="*" />
-                    <DataGridTemplateColumn Header="Statut" Width="160">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Statut}"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0"
-                                           Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                </DataGrid.Columns>
-            </DataGrid>
+        <Border Grid.Row="3" Style="{StaticResource CarteStyle}">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <TextBox Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged, Delay=400}" Width="220"
+                             Style="{StaticResource ChampTexteStyle}" ToolTip="Rechercher (nom, téléphone...)" Margin="0,0,10,0" />
+                    <CheckBox Content="Afficher les anciens chauffeurs" IsChecked="{Binding InclureInactifs}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button Content="Actualiser" Command="{Binding ActualiserCommand}" Style="{StaticResource BoutonSecondaireStyle}" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding MessageStatut}" Foreground="{StaticResource PinceauTexteSecondaire}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <DataGrid ItemsSource="{Binding Liste}" SelectedItem="{Binding Selection}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Nom" Binding="{Binding Personnel.NomComplet}" Width="*" />
+                        <DataGridTextColumn Header="Téléphone" Binding="{Binding Personnel.Telephone}" Width="130" />
+                        <DataGridTextColumn Header="Permis" Binding="{Binding NumeroPermis}" Width="130" />
+                        <DataGridTextColumn Header="Permis expire le" Binding="{Binding DateExpirationPermis, StringFormat='dd/MM/yyyy'}" Width="130" />
+                        <DataGridTextColumn Header="Embauché le" Binding="{Binding Personnel.DateEmbauche, StringFormat='dd/MM/yyyy'}" Width="120" />
+                        <DataGridTemplateColumn Header="Disponibilité" Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Statut, Converter={StaticResource LibelleConverter}}" Style="{StaticResource CelluleStatutStyle}"
+                                               Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

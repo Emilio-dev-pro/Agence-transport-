@@ -1,52 +1,55 @@
 <UserControl x:Class="AgenceBus.App.Views.Admin.JournalView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="#F4F6F9">
-    <Grid Margin="24">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0"
-                   Text="Journal d'activité"
-                   FontSize="24"
-                   FontWeight="Bold"
-                   Foreground="#1E293B"
-                   Margin="0,0,0,16" />
+        <TextBlock Text="Journal d'activité" Style="{StaticResource TitrePageStyle}" />
+        <StackPanel Grid.Row="1">
+            <Border Style="{StaticResource BandeauSuccesStyle}" Visibility="{Binding AMessageSucces, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageSucces}" TextWrapping="Wrap" Foreground="#065F46" />
+            </Border>
+            <Border Style="{StaticResource BandeauErreurStyle}" Visibility="{Binding AMessageErreur, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageErreur}" TextWrapping="Wrap" Foreground="#991B1B" />
+            </Border>
+        </StackPanel>
 
-        <Border Grid.Row="1"
-                Background="White"
-                CornerRadius="8"
-                Padding="16"
-                Margin="0,0,0,16">
-            <StackPanel Orientation="Horizontal">
-                <TextBox Width="240"
-                         Height="34"
-                         Margin="0,0,12,0"
-                         VerticalContentAlignment="Center"
-                         Text="{Binding FiltreAction, UpdateSourceTrigger=PropertyChanged, FallbackValue=''}" />
-                <Button Content="Actualiser"
-                        Width="110"
-                        Height="34"
-                        Command="{Binding ActualiserJournalCommand}" />
-            </StackPanel>
+        <Border Grid.Row="2" Style="{StaticResource CarteStyle}" Margin="0,0,0,16">
+            <WrapPanel>
+                <StackPanel Margin="0,0,10,0" Width="240">
+                    <TextBlock Text="Action, élément ou détail" Style="{StaticResource LibelleChampStyle}" />
+                    <TextBox Text="{Binding FiltreAction, UpdateSourceTrigger=PropertyChanged, Delay=400}" Style="{StaticResource ChampTexteStyle}" />
+                </StackPanel>
+                <StackPanel Margin="0,0,10,0" Width="240">
+                    <TextBlock Text="Utilisateur" Style="{StaticResource LibelleChampStyle}" />
+                    <ComboBox ItemsSource="{Binding Utilisateurs}" SelectedItem="{Binding Utilisateur}" DisplayMemberPath="Libelle" />
+                </StackPanel>
+                <StackPanel Margin="0,0,10,0" Width="135">
+                    <TextBlock Text="Du" Style="{StaticResource LibelleChampStyle}" />
+                    <DatePicker SelectedDate="{Binding Du}" />
+                </StackPanel>
+                <StackPanel Margin="0,0,10,0" Width="135">
+                    <TextBlock Text="Au" Style="{StaticResource LibelleChampStyle}" />
+                    <DatePicker SelectedDate="{Binding Au}" />
+                </StackPanel>
+                <Button Content="Actualiser" Command="{Binding ActualiserJournalCommand}" Style="{StaticResource BoutonSecondaireStyle}" VerticalAlignment="Bottom" Margin="0,0,12,0" />
+                <TextBlock Text="{Binding MessageStatut}" Foreground="{StaticResource PinceauTexteSecondaire}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+            </WrapPanel>
         </Border>
 
-        <Border Grid.Row="2"
-                Background="White"
-                CornerRadius="8"
-                Padding="12">
-            <DataGrid ItemsSource="{Binding EntreesJournal, FallbackValue={x:Null}}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      CanUserAddRows="False"
-                      RowHeight="36">
+        <Border Grid.Row="3" Style="{StaticResource CarteStyle}">
+            <DataGrid ItemsSource="{Binding EntreesJournal}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Date / Heure" Binding="{Binding DateAction, StringFormat=dd/MM/yyyy HH:mm}" Width="160" />
-                    <DataGridTextColumn Header="Utilisateur" Binding="{Binding Utilisateur}" Width="160" />
-                    <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="200" />
+                    <DataGridTextColumn Header="Date / Heure" Binding="{Binding DateAction, StringFormat='dd/MM/yyyy HH:mm:ss'}" Width="140" />
+                    <DataGridTextColumn Header="Utilisateur" Binding="{Binding Utilisateur}" Width="150" />
+                    <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="180" />
+                    <DataGridTextColumn Header="Élément" Binding="{Binding Entite}" Width="110" />
+                    <DataGridTextColumn Header="N°" Binding="{Binding EntiteId}" Width="55" />
                     <DataGridTextColumn Header="Détails" Binding="{Binding Details}" Width="*" />
                 </DataGrid.Columns>
             </DataGrid>

@@ -1,6 +1,19 @@
 <UserControl x:Class="AgenceBus.App.Views.Admin.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:AgenceBus.App.Helpers">
+    <UserControl.Resources>
+        <Style x:Key="ChiffreStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource PinceauTexte}" />
+            <Setter Property="Margin" Value="0,4,0,2" />
+        </Style>
+        <Style x:Key="EtiquetteStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource PinceauTexteSecondaire}" />
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -9,85 +22,145 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0"
-                   Text="Tableau de bord Administrateur"
-                   Style="{StaticResource TitrePageStyle}" />
+        <DockPanel Grid.Row="0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                <TextBlock Text="{Binding MessageStatut}" Style="{StaticResource TexteDiscretStyle}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Button Content="Actualiser" Command="{Binding ActualiserCommand}" Style="{StaticResource BoutonSecondaireStyle}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Tableau de bord" Style="{StaticResource TitrePageStyle}" Margin="0,0,0,2" />
+                <TextBlock Text="{Binding Date}" Style="{StaticResource TexteDiscretStyle}" Margin="0,0,0,14" />
+            </StackPanel>
+        </DockPanel>
 
-        <!-- Cartes indicateurs -->
-        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,16">
+        <Border Grid.Row="1" Style="{StaticResource BandeauErreurStyle}" Visibility="{Binding AMessageErreur, Converter={StaticResource VisibiliteConverter}}">
+            <TextBlock Text="{Binding MessageErreur}" TextWrapping="Wrap" Foreground="#991B1B" />
+        </Border>
+
+        <!-- Indicateurs -->
+        <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,16">
             <Border Style="{StaticResource CarteStyle}" Margin="0,0,10,0">
                 <StackPanel>
-                    <TextBlock Text="Bus disponibles" Foreground="{StaticResource PinceauTexteSecondaire}" FontSize="13" />
-                    <TextBlock Text="{Binding BusDisponiblesCount}" FontSize="26" FontWeight="Bold" Margin="0,6,0,0" />
+                    <TextBlock Text="Voyages aujourd'hui" Style="{StaticResource EtiquetteStyle}" />
+                    <TextBlock Text="{Binding NbVoyagesJour}" Style="{StaticResource ChiffreStyle}" />
+                    <TextBlock Style="{StaticResource TexteDiscretStyle}">
+                        <Run Text="{Binding NbVoyagesEnCours, Mode=OneWay}" /> <Run Text="en cours · remplissage moyen" /> <Run Text="{Binding TauxOccupation, Mode=OneWay}" />
+                    </TextBlock>
                 </StackPanel>
             </Border>
-
             <Border Style="{StaticResource CarteStyle}" Margin="0,0,10,0">
                 <StackPanel>
-                    <TextBlock Text="Voyages programmés" Foreground="{StaticResource PinceauTexteSecondaire}" FontSize="13" />
-                    <TextBlock Text="{Binding VoyagesProgrammesCount}" FontSize="26" FontWeight="Bold" Margin="0,6,0,0" />
+                    <TextBlock Text="Réservations aujourd'hui" Style="{StaticResource EtiquetteStyle}" />
+                    <TextBlock Text="{Binding NbReservationsJour}" Style="{StaticResource ChiffreStyle}" />
+                    <TextBlock Style="{StaticResource TexteDiscretStyle}">
+                        <Run Text="{Binding NbReservationsEnAttente, Mode=OneWay}" /> <Run Text="à payer :" /> <Run Text="{Binding MontantEnAttente, Mode=OneWay, Converter={StaticResource MontantConverter}}" />
+                    </TextBlock>
                 </StackPanel>
             </Border>
-
             <Border Style="{StaticResource CarteStyle}" Margin="0,0,10,0">
                 <StackPanel>
-                    <TextBlock Text="Chauffeurs disponibles" Foreground="{StaticResource PinceauTexteSecondaire}" FontSize="13" />
-                    <TextBlock Text="{Binding ChauffeursDisponiblesCount}" FontSize="26" FontWeight="Bold" Margin="0,6,0,0" />
+                    <TextBlock Text="Recettes du jour" Style="{StaticResource EtiquetteStyle}" />
+                    <TextBlock Text="{Binding RecettesJour, Converter={StaticResource MontantConverter}}" Style="{StaticResource ChiffreStyle}" Foreground="{StaticResource PinceauSucces}" />
+                    <TextBlock Style="{StaticResource TexteDiscretStyle}">
+                        <Run Text="{Binding NbPaiementsJour, Mode=OneWay}" /> <Run Text="paiement(s) encaissé(s)" />
+                    </TextBlock>
                 </StackPanel>
             </Border>
-
             <Border Style="{StaticResource CarteStyle}">
                 <StackPanel>
-                    <TextBlock Text="Réservations du jour" Foreground="{StaticResource PinceauTexteSecondaire}" FontSize="13" />
-                    <TextBlock Text="{Binding ReservationsJourCount}" FontSize="26" FontWeight="Bold" Margin="0,6,0,0" />
+                    <TextBlock Text="Recettes du mois" Style="{StaticResource EtiquetteStyle}" />
+                    <TextBlock Text="{Binding RecettesMois, Converter={StaticResource MontantConverter}}" Style="{StaticResource ChiffreStyle}" />
+                    <TextBlock Text="Paiements encaissés depuis le 1er du mois" Style="{StaticResource TexteDiscretStyle}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
-        <!-- Barre d'action -->
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
-            <Button Content="Actualiser"
-                    Command="{Binding ActualiserCommand}"
-                    Style="{StaticResource BoutonPrimaireStyle}" />
-            <TextBlock Text="{Binding MessageStatut}"
-                       Foreground="{StaticResource PinceauTexteSecondaire}"
-                       VerticalAlignment="Center"
-                       Margin="12,0,0,0" />
-        </StackPanel>
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="430" />
+            </Grid.ColumnDefinitions>
 
-        <!-- Prochains départs -->
-        <Border Grid.Row="3" Style="{StaticResource CarteStyle}">
-            <DockPanel>
-                <TextBlock Text="Prochains départs"
-                           FontSize="16"
-                           FontWeight="SemiBold"
-                           DockPanel.Dock="Top"
-                           Margin="0,0,0,10" />
+            <!-- Prochains départs -->
+            <Border Style="{StaticResource CarteStyle}" Margin="0,0,12,0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Content="Gérer les voyages" Command="{Binding OuvrirVoyagesCommand}"
+                                Style="{StaticResource BoutonSecondaireStyle}" Padding="10,4" />
+                        <TextBlock Text="Voyages en cours et prochains départs" Style="{StaticResource SousTitreStyle}" Margin="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DataGrid ItemsSource="{Binding ProchainsDeparts}" SelectedItem="{Binding DepartSelectionne}"
+                              helpers:DoubleClic.Commande="{Binding OuvrirVoyagesCommand}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Départ" Binding="{Binding DateHeureDepart, StringFormat='ddd dd/MM HH:mm'}" Width="115" />
+                            <DataGridTextColumn Header="Trajet" Binding="{Binding Trajet}" Width="*" />
+                            <DataGridTextColumn Header="Bus" Binding="{Binding BusImmatriculation}" Width="95" />
+                            <DataGridTextColumn Header="Classe" Binding="{Binding TypeBus}" Width="75" />
+                            <DataGridTemplateColumn Header="Places" Width="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Width="50" FontSize="12">
+                                                <Run Text="{Binding PlacesOccupees, Mode=OneWay}" /><Run Text="/" /><Run Text="{Binding Capacite, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <ProgressBar Width="45" Height="7" Maximum="100" Value="{Binding TauxOccupation, Mode=OneWay}"
+                                                         Foreground="#F59E0B" Background="#E5E7EB" BorderThickness="0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Statut" Width="85">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Statut, Converter={StaticResource LibelleConverter}}" Style="{StaticResource CelluleStatutStyle}"
+                                                   Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
 
-                <DataGrid ItemsSource="{Binding ProchainsDeparts}"
-                          AutoGenerateColumns="False"
-                          IsReadOnly="True"
-                          CanUserAddRows="False"
-                          RowHeight="34"
-                          FontSize="14">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Trajet" Binding="{Binding Trajet}" Width="*" />
-                        <DataGridTextColumn Header="Heure" Binding="{Binding Heure}" Width="110" />
-                        <DataGridTextColumn Header="Bus" Binding="{Binding Bus}" Width="140" />
-                        <DataGridTemplateColumn Header="Statut" Width="150">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Statut}"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center"
-                                               Margin="8,0"
-                                               Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
-            </DockPanel>
-        </Border>
+            <!-- Recettes du mois par trajet -->
+            <Border Grid.Column="1" Style="{StaticResource CarteStyle}">
+                <StackPanel>
+                    <TextBlock Text="Recettes du mois par trajet" Style="{StaticResource SousTitreStyle}" />
+                    <TextBlock Text="Aucun paiement encaissé ce mois-ci." Style="{StaticResource TexteDiscretStyle}"
+                               Visibility="{Binding RecettesMois, Converter={StaticResource VisibiliteConverter}, ConverterParameter=Inverse}" />
+                    <ItemsControl ItemsSource="{Binding RecettesParTrajet}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,10">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Texte}" FontSize="12" Foreground="#475569" />
+                                        <TextBlock Text="{Binding Libelle}" FontSize="12" FontWeight="SemiBold" />
+                                    </DockPanel>
+                                    <Border Height="10" CornerRadius="5" Background="#E5E7EB" Margin="0,4,0,0">
+                                        <Border Width="{Binding Largeur}" HorizontalAlignment="Left" CornerRadius="5" Background="{StaticResource PinceauPrimaire}" />
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Recettes du mois par caissier" Style="{StaticResource SousTitreStyle}" Margin="0,12,0,10" />
+                    <ItemsControl ItemsSource="{Binding RecettesParCaissier}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,10">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Texte}" FontSize="12" Foreground="#475569" />
+                                        <TextBlock Text="{Binding Libelle}" FontSize="12" FontWeight="SemiBold" />
+                                    </DockPanel>
+                                    <Border Height="10" CornerRadius="5" Background="#E5E7EB" Margin="0,4,0,0">
+                                        <Border Width="{Binding Largeur}" HorizontalAlignment="Left" CornerRadius="5" Background="{StaticResource PinceauSucces}" />
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

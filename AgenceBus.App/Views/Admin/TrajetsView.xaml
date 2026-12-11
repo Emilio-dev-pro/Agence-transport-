@@ -1,103 +1,161 @@
 <UserControl x:Class="AgenceBus.App.Views.Admin.TrajetsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AgenceBus.App.Controls">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="470" />
+        </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.Row="0"
-                   Text="Gestion des Trajets"
-                   Style="{StaticResource TitrePageStyle}" />
+        <TextBlock Grid.ColumnSpan="2" Text="Trajets et tarifs" Style="{StaticResource TitrePageStyle}" />
 
-        <!-- Bloc ajout rapide -->
-        <Border Grid.Row="1"
-                Style="{StaticResource CarteStyle}"
-                Margin="0,0,0,16">
-            <WrapPanel VerticalAlignment="Center">
-                <StackPanel Margin="0,0,12,0" Width="150">
-                    <TextBlock Text="Départ" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding VillesDisponibles}"
-                              SelectedItem="{Binding VilleDepart}"
-                              Padding="6"
-                              FontSize="14" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="150">
-                    <TextBlock Text="Arrivée" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding VillesDisponibles}"
-                              SelectedItem="{Binding VilleArrivee}"
-                              Padding="6"
-                              FontSize="14" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="115">
-                    <TextBlock Text="Distance (km)" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding DistanceKm, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="130">
-                    <TextBlock Text="Tarif base" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding TarifBase, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="120">
-                    <TextBlock Text="Statut" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding StatutsDisponibles}"
-                              SelectedItem="{Binding StatutSelectionne}"
-                              Padding="6"
-                              FontSize="14" />
-                </StackPanel>
-
-                <Button Content="Ajouter"
-                        Command="{Binding AjouterTrajetCommand}"
-                        Style="{StaticResource BoutonPrimaireStyle}"
-                        VerticalAlignment="Bottom"
-                        Margin="0,0,8,0" />
-
-                <Button Content="Actualiser"
-                        Command="{Binding ActualiserCommand}"
-                        VerticalAlignment="Bottom"
-                        Padding="12,8" />
-
-                <TextBlock Text="{Binding MessageStatut}"
-                           Foreground="{StaticResource PinceauTexteSecondaire}"
-                           VerticalAlignment="Center"
-                           Margin="12,0,0,0" />
-            </WrapPanel>
-        </Border>
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+            <Border Style="{StaticResource BandeauSuccesStyle}" Visibility="{Binding AMessageSucces, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageSucces}" TextWrapping="Wrap" Foreground="#065F46" />
+            </Border>
+            <Border Style="{StaticResource BandeauErreurStyle}" Visibility="{Binding AMessageErreur, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageErreur}" TextWrapping="Wrap" Foreground="#991B1B" />
+            </Border>
+        </StackPanel>
 
         <!-- Liste des trajets -->
-        <Border Grid.Row="2" Style="{StaticResource CarteStyle}">
-            <DataGrid ItemsSource="{Binding TrajetsListe}"
-                      SelectedItem="{Binding TrajetSelectionne}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      CanUserAddRows="False"
-                      RowHeight="34"
-                      FontSize="14">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Départ" Binding="{Binding VilleDepart}" Width="*" />
-                    <DataGridTextColumn Header="Arrivée" Binding="{Binding VilleArrivee}" Width="*" />
-                    <DataGridTextColumn Header="Distance (km)" Binding="{Binding DistanceKm}" Width="140" />
-                    <DataGridTextColumn Header="Tarif de base" Binding="{Binding TarifBase}" Width="150" />
-                    <DataGridTemplateColumn Header="Statut" Width="140">
-                        <DataGridTemplateColumn.CellTemplate>
+        <Border Grid.Row="2" Style="{StaticResource CarteStyle}" Margin="0,0,12,0">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <TextBox Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged, Delay=400}" Width="190"
+                             Style="{StaticResource ChampTexteStyle}" ToolTip="Rechercher une ville" Margin="0,0,10,0" />
+                    <CheckBox Content="Inclure les trajets désactivés" IsChecked="{Binding InclureInactifs}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button Content="+ Nouveau trajet" Command="{Binding NouveauCommand}" Style="{StaticResource BoutonPrimaireStyle}" />
+                </WrapPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding MessageStatut}" Style="{StaticResource TexteDiscretStyle}" Margin="0,0,0,8" />
+                <DataGrid ItemsSource="{Binding Liste}" SelectedItem="{Binding Selection}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Trajet" Binding="{Binding Libelle}" Width="*" MinWidth="140" />
+                        <DataGridTextColumn Header="Km" Binding="{Binding DistanceKm, StringFormat=0}" Width="55" />
+                        <DataGridTextColumn Header="Minutes" Binding="{Binding DureeMinutes}" Width="70" />
+                        <DataGridTextColumn Header="Arrêts" Binding="{Binding Arrets.Count}" Width="55" />
+                        <DataGridTextColumn Header="Economy" Binding="{Binding Tarifs, Converter={StaticResource TarifConverter}, ConverterParameter=Economy}" Width="85" />
+                        <DataGridTextColumn Header="Comfort" Binding="{Binding Tarifs, Converter={StaticResource TarifConverter}, ConverterParameter=Comfort}" Width="85" />
+                        <DataGridTextColumn Header="Premium" Binding="{Binding Tarifs, Converter={StaticResource TarifConverter}, ConverterParameter=Premium}" Width="85" />
+                        <DataGridTextColumn Header="Actif" Binding="{Binding Actif, Converter={StaticResource LibelleConverter}}" Width="60" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+
+        <!-- Formulaire -->
+        <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource CarteStyle}" Padding="14,12">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,6,0">
+                    <TextBlock Text="{Binding TitreFormulaire}" Style="{StaticResource SousTitreStyle}" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Ville de départ *" Style="{StaticResource LibelleChampStyle}" />
+                            <ComboBox ItemsSource="{Binding Villes}" SelectedItem="{Binding Depart}" DisplayMemberPath="Libelle" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Ville d'arrivée *" Style="{StaticResource LibelleChampStyle}" />
+                            <ComboBox ItemsSource="{Binding Villes}" SelectedItem="{Binding Arrivee}" DisplayMemberPath="Libelle" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Distance totale (km) *" Style="{StaticResource LibelleChampStyle}" />
+                            <TextBox Text="{Binding Distance, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Durée (minutes) *" Style="{StaticResource LibelleChampStyle}" />
+                            <TextBox Text="{Binding Duree, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Tarifs par classe -->
+                    <TextBlock Text="Prix d'une place selon la classe du bus (FCFA)" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Economy" Style="{StaticResource LibelleChampStyle}" />
+                            <TextBox Text="{Binding PrixEconomy, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Comfort" Style="{StaticResource LibelleChampStyle}" />
+                            <TextBox Text="{Binding PrixComfort, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Premium" Style="{StaticResource LibelleChampStyle}" />
+                            <TextBox Text="{Binding PrixPremium, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Arrêts intermédiaires -->
+                    <DockPanel Margin="0,0,0,6">
+                        <Button DockPanel.Dock="Right" Content="+ Ajouter un arrêt" Command="{Binding AjouterArretCommand}"
+                                Style="{StaticResource BoutonSecondaireStyle}" Padding="8,4" />
+                        <TextBlock Text="Arrêts intermédiaires (dans l'ordre)" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Arrets}" Margin="0,0,0,8">
+                        <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding Statut}"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0"
-                                           Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="70" />
+                                        <ColumnDefinition Width="70" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox ItemsSource="{Binding DataContext.Villes, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                              SelectedItem="{Binding Ville}" DisplayMemberPath="Libelle" Margin="0,0,6,0" />
+                                    <TextBox Grid.Column="1" Text="{Binding Km, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}"
+                                             ToolTip="Km depuis le départ" Margin="0,0,6,0" />
+                                    <TextBox Grid.Column="2" Text="{Binding Minutes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}"
+                                             ToolTip="Minutes depuis le départ" Margin="0,0,6,0" />
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal">
+                                        <Button Content="▲" Padding="6,2" Margin="0,0,2,0" ToolTip="Monter"
+                                                Command="{Binding DataContext.MonterArretCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                        <Button Content="▼" Padding="6,2" Margin="0,0,2,0" ToolTip="Descendre"
+                                                Command="{Binding DataContext.DescendreArretCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                        <Button Content="✕" Padding="6,2" ToolTip="Retirer l'arrêt" Foreground="#B91C1C"
+                                                Command="{Binding DataContext.RetirerArretCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Grid>
                             </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                </DataGrid.Columns>
-            </DataGrid>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Pour chaque arrêt : ville, km et minutes depuis le départ." Style="{StaticResource TexteDiscretStyle}" Margin="0,0,0,10" />
+
+                    <controls:MapControl Points="{Binding Apercu}" Height="210" Margin="0,0,0,12" />
+
+                    <WrapPanel>
+                        <Button Content="{Binding LibelleEnregistrer}" Command="{Binding EnregistrerCommand}" Style="{StaticResource BoutonPrimaireStyle}" Margin="0,0,8,6" />
+                        <Button Content="{Binding LibelleEtat}" Command="{Binding EtatCommand}" Style="{StaticResource BoutonSecondaireStyle}" Margin="0,0,8,6"
+                                Visibility="{Binding EnModification, Converter={StaticResource VisibiliteConverter}}" />
+                        <Button Content="Supprimer" Command="{Binding SupprimerCommand}" Style="{StaticResource BoutonDangerStyle}" Margin="0,0,0,6"
+                                Visibility="{Binding EnModification, Converter={StaticResource VisibiliteConverter}}" />
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
         </Border>
     </Grid>
 </UserControl>

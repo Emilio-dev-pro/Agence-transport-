@@ -1,75 +1,93 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using AgenceBus.App.Helpers;
+using AgenceBus.Core.Dtos;
+using AgenceBus.Core.Services;
 
 namespace AgenceBus.App.ViewModels.Admin
 {
-    public class ProchainDepartItem
-    {
-        public string Trajet { get; set; } = string.Empty;
-        public string Heure { get; set; } = string.Empty;
-        public string Bus { get; set; } = string.Empty;
-        public string Statut { get; set; } = string.Empty;
-    }
+    /// <summary>Une barre du graphique "recettes du mois par trajet".</summary>
+    public record BarreRecette(string Libelle, decimal Total, double Largeur, string Texte);
 
-    public class DashboardViewModel : ViewModelBase
+    /// <summary>Tableau de bord de l'administrateur, mis à jour toutes les 5 s.</summary>
+    public class DashboardViewModel : EcranViewModel
     {
-        private int _busDisponiblesCount = 2;
-        private int _voyagesProgrammesCount = 3;
-        private int _chauffeursDisponiblesCount = 2;
-        private int _reservationsJourCount = 24;
-        private string _messageStatut = "Données d'aperçu chargées.";
+        private DashboardStatsDto? _stats;
+        private string _messageStatut = string.Empty;
+        private VoyageListItemDto? _departSelectionne;
 
         public DashboardViewModel()
         {
-            ProchainsDeparts = new ObservableCollection<ProchainDepartItem>
-            {
-                new() { Trajet = "Yaoundé → Douala", Heure = "07:30", Bus = "CE-204-CD", Statut = "Programmé" },
-                new() { Trajet = "Yaoundé → Bafoussam", Heure = "09:00", Bus = "LT-101-AB", Statut = "Programmé" },
-                new() { Trajet = "Douala → Bafoussam", Heure = "11:00", Bus = "LT-309-EF", Statut = "EnCours" }
-            };
-
-            ActualiserCommand = new RelayCommand(_ => Actualiser());
+            ActualiserCommand = new AsyncCommand(ChargerStats);
+            OuvrirVoyagesCommand = new RelayCommand(_ => MainViewModel.Courant?.Naviguer("Voyages"));
         }
 
-        public ObservableCollection<ProchainDepartItem> ProchainsDeparts { get; }
+        public ObservableCollection<VoyageListItemDto> ProchainsDeparts { get; } = new();
+        public ObservableCollection<VoyageListItemDto> VoyagesDuJour { get; } = new();
+        public ObservableCollection<BarreRecette> RecettesParTrajet { get; } = new();
+        public ObservableCollection<BarreRecette> RecettesParCaissier { get; } = new();
 
-        public int BusDisponiblesCount
-        {
-            get => _busDisponiblesCount;
-            set => SetProperty(ref _busDisponiblesCount, value);
-        }
+        public int NbVoyagesJour => _stats?.VoyagesDuJour.Count ?? 0;
+        public int NbVoyagesEnCours => _stats?.NbVoyagesEnCours ?? 0;
+        public string TauxOccupation => $"{_stats?.TauxOccupationMoyenJour ?? 0:0.#} %";
+        public int NbReservationsJour => _stats?.NbReservationsJour ?? 0;
+        public int NbReservationsEnAttente => _stats?.NbReservationsEnAttente ?? 0;
+        public decimal MontantEnAttente => _stats?.MontantEnAttente ?? 0;
+        public int NbPaiementsJour => _stats?.NbPaiementsJour ?? 0;
+        public decimal RecettesJour => _stats?.RecettesJour ?? 0;
+        public decimal RecettesMois => _stats?.RecettesMois ?? 0;
+        public string Date => DateTime.Now.ToString("dddd dd MMMM yyyy");
 
-        public int VoyagesProgrammesCount
-        {
-            get => _voyagesProgrammesCount;
-            set => SetProperty(ref _voyagesProgrammesCount, value);
-        }
-
-        public int ChauffeursDisponiblesCount
-        {
-            get => _chauffeursDisponiblesCount;
-            set => SetProperty(ref _chauffeursDisponiblesCount, value);
-        }
-
-        public int ReservationsJourCount
-        {
-            get => _reservationsJourCount;
-            set => SetProperty(ref _reservationsJourCount, value);
-        }
-
-        public string MessageStatut
-        {
-            get => _messageStatut;
-            set => SetProperty(ref _messageStatut, value);
-        }
+        public VoyageListItemDto? DepartSelectionne { get => _departSelectionne; set => SetProperty(ref _departSelectionne, value); }
+        public string MessageStatut { get => _messageStatut; private set => SetProperty(ref _messageStatut, value); }
 
         public ICommand ActualiserCommand { get; }
+        public ICommand OuvrirVoyagesCommand { get; }
 
-        private void Actualiser()
+        public override async Task Charger()
         {
-            MessageStatut = $"Tableau de bord mis à jour à {DateTime.Now:HH:mm:ss}.";
+            await ChargerStats();
+            ActiverRafraichissement();
+        }
+
+        private Task<DashboardStatsDto> Lire() => Donnees.Avec(db => new RapportService(db).ObtenirTableauDeBord());
+
+        private async Task ChargerStats() => await Lecture(async () => Afficher(await Lire()));
+
+        protected override async Task Rafraichir() => Afficher(await Lire());
+
+        private void Afficher(DashboardStatsDto s)
+        {
+            _stats = s;
+            Remplacer(ProchainsDeparts, s.ProchainsDeparts);
+            Remplacer(VoyagesDuJour, s.VoyagesDuJour);
+
+            Barres(RecettesParTrajet, s.RecettesMoisParTrajet, 6);
+            Barres(RecettesParCaissier, s.RecettesMoisParCaissier, 4);
+
+            foreach (string p in new[] { nameof(NbVoyagesJour), nameof(NbVoyagesEnCours), nameof(TauxOccupation), nameof(NbReservationsJour),
+                         nameof(NbReservationsEnAttente), nameof(MontantEnAttente), nameof(NbPaiementsJour), nameof(RecettesJour), nameof(RecettesMois), nameof(Date) })
+                OnPropertyChanged(p);
+            MessageStatut = $"Mis à jour à {DateTime.Now:HH:mm:ss}";
+        }
+
+        private static void Barres(ObservableCollection<BarreRecette> cible, System.Collections.Generic.List<RecetteLigneDto> lignes, int nombre)
+        {
+            cible.Clear();
+            decimal max = lignes.Count == 0 ? 0 : lignes.Max(r => r.Total);
+            foreach (RecetteLigneDto r in lignes.OrderByDescending(r => r.Total).Take(nombre))
+                cible.Add(new BarreRecette(r.Libelle, r.Total, max == 0 ? 0 : (double)(r.Total / max) * 380,
+                    $"{Libelles.Montant(r.Total)} ({r.NbPaiements})"));
+        }
+
+        private static void Remplacer<T>(ObservableCollection<T> cible, System.Collections.Generic.IEnumerable<T> source)
+        {
+            cible.Clear();
+            foreach (T x in source)
+                cible.Add(x);
         }
     }
 }
