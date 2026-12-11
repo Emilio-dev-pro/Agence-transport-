@@ -1,6 +1,10 @@
 <UserControl x:Class="AgenceBus.App.Views.Admin.VoyagesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AgenceBus.App.Controls">
+             <controls:MapControl VilleDepart="Yaoundé"
+                         VilleArrivee="Douala"
+                         Margin="0,16,0,0" />
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
