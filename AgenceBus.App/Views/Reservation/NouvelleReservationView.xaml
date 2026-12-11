@@ -18,11 +18,10 @@
                 Style="{StaticResource CarteStyle}"
                 Margin="0,0,0,16">
             <WrapPanel VerticalAlignment="Center">
-                <StackPanel Margin="0,0,12,8" Width="190"/>
+                <StackPanel Margin="0,0,12,8" Width="190">
                     <TextBlock Text="Nom complet passager" Margin="0,0,0,4" />
                     <TextBox Text="{Binding NomPassager, UpdateSourceTrigger=PropertyChanged}"
                              Style="{StaticResource ChampTexteStyle}" />
-                             
                 </StackPanel>
 
                 <StackPanel Margin="0,0,12,8" Width="155">
@@ -72,8 +71,14 @@
             </WrapPanel>
         </Border>
 
-        <!-- Réservations créées -->
-        <Border Grid.Row="2" Style="{StaticResource CarteStyle}">
+        <!-- Réservations créées (à gauche) et plan des sièges (à droite) -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Style="{StaticResource CarteStyle}">
             <DockPanel>
                 <TextBlock Text="Réservations enregistrées dans la session"
                            FontSize="16"
@@ -108,6 +113,8 @@
                 </DataGrid>
             </DockPanel>
         </Border>
-        <controls:SeatMapControl Grid.Row="2" Margin="0,16,0,0" />
+
+            <controls:SeatMapControl Grid.Column="1" Margin="16,0,0,0" />
+        </Grid>
     </Grid>
 </UserControl>
