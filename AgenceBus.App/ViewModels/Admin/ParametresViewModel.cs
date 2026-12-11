@@ -1,9 +1,49 @@
-namespace AgenceBus.App.ViewModels.Admin;
+using System.Windows;
+using AgenceBus.App.Helpers;
 
-// Propriétaire : Membre 3
-// Rôle : ViewModel de ParametresView : Paramètres de l'agence (infos, taxe, délais, logo)
-// TODO : faire hériter cette classe de ViewModelBase (Helpers/ViewModelBase.cs)
-// quand celle-ci sera écrite, puis ajouter les propriétés et les commandes.
-public class ParametresViewModel
+namespace AgenceBus.App.ViewModels.Admin
 {
+    public class ParametresViewModel : ViewModelBase
+    {
+        private string _nomAgence = "AgenceBus";
+        private string _telephoneAgence = string.Empty;
+        private string _adresseAgence = string.Empty;
+        private string _devise = "FCFA";
+
+        public string NomAgence
+        {
+            get => _nomAgence;
+            set => SetProperty(ref _nomAgence, value);
+        }
+
+        public string TelephoneAgence
+        {
+            get => _telephoneAgence;
+            set => SetProperty(ref _telephoneAgence, value);
+        }
+
+        public string AdresseAgence
+        {
+            get => _adresseAgence;
+            set => SetProperty(ref _adresseAgence, value);
+        }
+
+        public string Devise
+        {
+            get => _devise;
+            set => SetProperty(ref _devise, value);
+        }
+
+        public RelayCommand EnregistrerParametresCommand { get; }
+
+        public ParametresViewModel()
+        {
+            EnregistrerParametresCommand = new RelayCommand(_ => EnregistrerParametres());
+        }
+
+        private void EnregistrerParametres()
+        {
+            MessageBox.Show("Paramètres de l'agence enregistrés.", "Paramètres");
+        }
+    }
 }

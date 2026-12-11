@@ -1,6 +1,12 @@
 // Propriétaire : Membre 1
-// Fichier : AgenceBus.Core/Enums/ModePaiement.cs
-// Rôle : Énumération ModePaiement : Especes, MobileMoney
-//
-// TODO : à implémenter par le propriétaire (voir le plan du projet,
-// docs/Plan_Projet_Agence_Voyage_Bus.txt).
+// Mode de paiement (Mobile Money exige une référence de transaction).
+// Stocké en texte dans la base (colonne ENUM de schema.sql) : ne pas
+// renommer une valeur sans mettre à jour schema.sql.
+
+namespace AgenceBus.Core.Enums;
+
+public enum ModePaiement
+{
+    Especes,
+    MobileMoney
+}

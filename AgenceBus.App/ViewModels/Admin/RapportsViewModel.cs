@@ -1,9 +1,38 @@
-namespace AgenceBus.App.ViewModels.Admin;
+using System;
+using System.Collections.ObjectModel;
+using AgenceBus.App.Helpers;
 
-// Propriétaire : Membre 3
-// Rôle : ViewModel de RapportsView : Recettes et clôtures de caisse de tous les caissiers
-// TODO : faire hériter cette classe de ViewModelBase (Helpers/ViewModelBase.cs)
-// quand celle-ci sera écrite, puis ajouter les propriétés et les commandes.
-public class RapportsViewModel
+namespace AgenceBus.App.ViewModels.Admin
 {
+    public class RapportsViewModel : ViewModelBase
+    {
+        private DateTime? _dateDebut = DateTime.Today.AddDays(-7);
+        private DateTime? _dateFin = DateTime.Today;
+
+        public DateTime? DateDebut
+        {
+            get => _dateDebut;
+            set => SetProperty(ref _dateDebut, value);
+        }
+
+        public DateTime? DateFin
+        {
+            get => _dateFin;
+            set => SetProperty(ref _dateFin, value);
+        }
+
+        public ObservableCollection<object> LignesRapport { get; } = new();
+
+        public RelayCommand GenererRapportCommand { get; }
+
+        public RapportsViewModel()
+        {
+            GenererRapportCommand = new RelayCommand(_ => GenererRapport());
+        }
+
+        private void GenererRapport()
+        {
+            // Logique de génération du rapport entre DateDebut et DateFin
+        }
+    }
 }

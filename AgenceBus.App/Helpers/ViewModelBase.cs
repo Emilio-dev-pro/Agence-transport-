@@ -1,6 +1,27 @@
-// Propriétaire : Membre 3
-// Fichier : AgenceBus.App/Helpers/ViewModelBase.cs
-// Rôle : Classe de base des ViewModels (INotifyPropertyChanged)
-//
-// TODO : à implémenter par le propriétaire (voir le plan du projet,
-// docs/Plan_Projet_Agence_Voyage_Bus.txt).
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
+namespace AgenceBus.App.Helpers
+{
+    public abstract class ViewModelBase : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        // Méthode pratique : modifie la valeur et prévient l'interface seulement si elle a changé
+        protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+        {
+            if (EqualityComparer<T>.Default.Equals(field, value))
+                return false;
+
+            field = value;
+            OnPropertyChanged(propertyName);
+            return true;
+        }
+    }
+}

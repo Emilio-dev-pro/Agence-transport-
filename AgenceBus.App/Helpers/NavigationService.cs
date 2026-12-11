@@ -1,6 +1,19 @@
-// Propriétaire : Membre 3
-// Fichier : AgenceBus.App/Helpers/NavigationService.cs
-// Rôle : Navigation : affiche la vue choisie dans la fenêtre principale
-//
-// TODO : à implémenter par le propriétaire (voir le plan du projet,
-// docs/Plan_Projet_Agence_Voyage_Bus.txt).
+using System;
+
+namespace AgenceBus.App.Helpers
+{
+    public class NavigationService
+    {
+        private readonly Action<ViewModelBase?> _setCurrentViewModel;
+
+        public NavigationService(Action<ViewModelBase?> setCurrentViewModel)
+        {
+            _setCurrentViewModel = setCurrentViewModel ?? throw new ArgumentNullException(nameof(setCurrentViewModel));
+        }
+
+        public void NavigateTo(ViewModelBase? viewModel)
+        {
+            _setCurrentViewModel(viewModel);
+        }
+    }
+}
