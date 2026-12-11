@@ -1,13 +1,26 @@
-﻿using System.Configuration;
+using System.Configuration;
 using System.Data;
 using System.Windows;
 using System;
+using System.Globalization;
+using System.Threading;
+using System.Windows.Markup;
 namespace AgenceBus.App
 {
     public partial class App : Application
     {
         protected override void OnStartup(StartupEventArgs e)
         {
+            // Dates (jj/mm/aaaa) et nombres en français partout, quelle que
+            // soit la langue de Windows du PC.
+            var francais = CultureInfo.GetCultureInfo("fr-FR");
+            CultureInfo.DefaultThreadCurrentCulture = francais;
+            CultureInfo.DefaultThreadCurrentUICulture = francais;
+            Thread.CurrentThread.CurrentCulture = francais;
+            Thread.CurrentThread.CurrentUICulture = francais;
+            FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+                new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(francais.IetfLanguageTag)));
+
             DispatcherUnhandledException += (_, args) =>
             {
                 MessageBox.Show(

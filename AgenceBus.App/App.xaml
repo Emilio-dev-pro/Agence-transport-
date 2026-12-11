@@ -1,4 +1,4 @@
-﻿<Application x:Class="AgenceBus.App.App"
+<Application x:Class="AgenceBus.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:helpers="clr-namespace:AgenceBus.App.Helpers"
@@ -11,6 +11,10 @@
             </ResourceDictionary.MergedDictionaries>
 
             <helpers:StatutToCouleurConverter x:Key="StatutToCouleurConverter" />
+            <helpers:LibelleConverter x:Key="LibelleConverter" />
+            <helpers:MontantConverter x:Key="MontantConverter" />
+            <helpers:VisibiliteConverter x:Key="VisibiliteConverter" />
+            <helpers:TarifConverter x:Key="TarifConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

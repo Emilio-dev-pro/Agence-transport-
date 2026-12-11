@@ -8,6 +8,26 @@
         <Setter Property="Margin" Value="0,0,0,16" />
     </Style>
 
+    <Style x:Key="SousTitreStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource PinceauTexte}" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+
+    <!-- Libellé au-dessus d'un champ de saisie -->
+    <Style x:Key="LibelleChampStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource PinceauTexteSecondaire}" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+
+    <Style x:Key="TexteDiscretStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource PinceauTexteSecondaire}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
     <Style x:Key="CarteStyle" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource PinceauSurface}" />
         <Setter Property="CornerRadius" Value="8" />
@@ -16,6 +36,26 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
+    <!-- Boutons : modèle commun (coins arrondis, survol, désactivé) -->
+    <ControlTemplate x:Key="ModeleBouton" TargetType="Button">
+        <Border x:Name="Fond"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="6"
+                Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Fond" Property="Opacity" Value="0.88" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Fond" Property="Opacity" Value="0.45" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <Style x:Key="BoutonPrimaireStyle" TargetType="Button">
         <Setter Property="Background" Value="{StaticResource PinceauPrimaire}" />
         <Setter Property="Foreground" Value="White" />
@@ -23,6 +63,27 @@
         <Setter Property="Padding" Value="14,8" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template" Value="{StaticResource ModeleBouton}" />
+    </Style>
+
+    <Style x:Key="BoutonSecondaireStyle" TargetType="Button">
+        <Setter Property="Background" Value="White" />
+        <Setter Property="Foreground" Value="{StaticResource PinceauPrimaire}" />
+        <Setter Property="BorderBrush" Value="#CBD5E1" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="12,7" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template" Value="{StaticResource ModeleBouton}" />
+    </Style>
+
+    <Style x:Key="BoutonDangerStyle" TargetType="Button" BasedOn="{StaticResource BoutonSecondaireStyle}">
+        <Setter Property="Foreground" Value="{StaticResource PinceauErreur}" />
+        <Setter Property="BorderBrush" Value="#FCA5A5" />
+    </Style>
+
+    <Style x:Key="BoutonSuccesStyle" TargetType="Button" BasedOn="{StaticResource BoutonPrimaireStyle}">
+        <Setter Property="Background" Value="{StaticResource PinceauSucces}" />
     </Style>
 
     <Style x:Key="ChampTexteStyle" TargetType="TextBox">
@@ -31,6 +92,105 @@
         <Setter Property="BorderBrush" Value="#CBD5E1" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Background" Value="White" />
+    </Style>
+
+    <Style TargetType="ComboBox">
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
+
+    <Style TargetType="DatePicker">
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="SelectedDateFormat" Value="Short" />
+    </Style>
+
+    <!-- Bandeaux de message (succès / erreur) en haut des écrans -->
+    <Style x:Key="BandeauSuccesStyle" TargetType="Border">
+        <Setter Property="Background" Value="#ECFDF5" />
+        <Setter Property="BorderBrush" Value="#6EE7B7" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+
+    <Style x:Key="BandeauErreurStyle" TargetType="Border">
+        <Setter Property="Background" Value="#FEF2F2" />
+        <Setter Property="BorderBrush" Value="#FCA5A5" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+
+    <!-- Tableaux : style unique pour toute l'application -->
+    <Style TargetType="DataGrid">
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="CanUserAddRows" Value="False" />
+        <Setter Property="CanUserDeleteRows" Value="False" />
+        <Setter Property="SelectionMode" Value="Single" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="#EEF2F7" />
+        <Setter Property="Background" Value="White" />
+        <Setter Property="RowBackground" Value="White" />
+        <Setter Property="AlternatingRowBackground" Value="#FAFBFD" />
+        <Setter Property="BorderBrush" Value="#E5E7EB" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="RowHeight" Value="34" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="ColumnWidth" Value="SizeToHeader" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+    </Style>
+
+    <Style TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="#F1F5F9" />
+        <Setter Property="Foreground" Value="#334155" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="8,7" />
+        <Setter Property="BorderBrush" Value="#E2E8F0" />
+        <Setter Property="BorderThickness" Value="0,0,1,1" />
+    </Style>
+
+    <Style TargetType="DataGridCell">
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="#DBEAFE" />
+                <Setter Property="Foreground" Value="#0F172A" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Fenêtres de saisie -->
+    <Style x:Key="FenetreDialogueStyle" TargetType="Window">
+        <Setter Property="Background" Value="{StaticResource PinceauFond}" />
+        <Setter Property="ResizeMode" Value="NoResize" />
+        <Setter Property="SizeToContent" Value="Height" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Title" Value="{Binding Titre}" />
+    </Style>
+
+    <!-- Texte d'état coloré dans un tableau -->
+    <Style x:Key="CelluleStatutStyle" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
 </ResourceDictionary>
