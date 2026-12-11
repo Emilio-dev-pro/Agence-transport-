@@ -1,168 +1,113 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.EntityFrameworkCore;
+// Propriétaire : Membre 4
+// Villes et leur position sur la carte (PosX, PosY en pixels de
+// Assets/carte.png, 900 x 650).
+
 using AgenceBus.Core.Data;
 using AgenceBus.Core.Enums;
 using AgenceBus.Core.Models;
-using AgenceBus.Core.Session;
+using Microsoft.EntityFrameworkCore;
 
-namespace AgenceBus.Core.Services
+namespace AgenceBus.Core.Services;
+
+public class VilleService
 {
-    public class VilleService
+    public const int LargeurCarte = 900;
+    public const int HauteurCarte = 650;
+
+    private readonly AppDbContext _db;
+    private readonly JournalService _journal;
+
+    public VilleService(AppDbContext db)
     {
-        private readonly AppDbContext _context;
-        private readonly JournalService? _journalService;
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _journal = new JournalService(db);
+    }
 
-        public VilleService(AppDbContext context, JournalService? journalService = null)
+    public async Task<List<Ville>> Lister(string? recherche = null)
+    {
+        var requete = _db.Villes.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(recherche))
         {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-            _journalService = journalService;
+            string t = recherche.Trim();
+            requete = requete.Where(v => v.Nom.Contains(t));
         }
+        return await requete.OrderBy(v => v.Nom).ToListAsync();
+    }
 
-        private static void VerifierAdmin()
-        {
-            var role = SessionManager.UtilisateurCourant?.Role;
-            if (role != RoleUtilisateur.Admin)
-            {
-                throw new UnauthorizedAccessException("Action reservee a l'administrateur.");
-            }
-        }
+    public async Task<Ville?> ObtenirParId(int id)
+        => await _db.Villes.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id);
 
-        public async Task<List<Ville>> ListerAsync(string? recherche = null)
-        {
-            IQueryable<Ville> query = _context.Villes.AsNoTracking();
+    public async Task<Ville> Creer(string nom, int posX, int posY, int acteurId)
+    {
+        await ControleAcces.VerifierRole(_db, acteurId, RoleUtilisateur.Admin);
+        string n = await VerifierNom(nom, null);
+        VerifierPosition(posX, posY);
 
-            if (!string.IsNullOrWhiteSpace(recherche))
-            {
-                string terme = recherche.Trim().ToLowerInvariant();
-                query = query.Where(v => v.Nom.ToLower().Contains(terme));
-            }
+        var ville = new Ville { Nom = n, PosX = posX, PosY = posY };
+        _db.Villes.Add(ville);
+        await _db.SaveChangesAsync();
+        await _journal.Enregistrer(acteurId, "Création ville", nameof(Ville), ville.Id, $"{n} ({posX}, {posY})");
+        return ville;
+    }
 
-            return await query
-                .OrderBy(v => v.Nom)
-                .ToListAsync();
-        }
+    public async Task Modifier(int id, string nom, int posX, int posY, int acteurId)
+    {
+        await ControleAcces.VerifierRole(_db, acteurId, RoleUtilisateur.Admin);
+        Ville ville = await _db.Villes.FirstOrDefaultAsync(v => v.Id == id)
+            ?? throw new InvalidOperationException("Ville introuvable.");
+        string n = await VerifierNom(nom, id);
+        VerifierPosition(posX, posY);
 
-        public async Task<Ville?> ObtenirParIdAsync(int id)
-        {
-            return await _context.Villes
-                .AsNoTracking()
-                .FirstOrDefaultAsync(v => v.Id == id);
-        }
+        ville.Nom = n;
+        ville.PosX = posX;
+        ville.PosY = posY;
+        await _db.SaveChangesAsync();
+        await _journal.Enregistrer(acteurId, "Modification ville", nameof(Ville), id, $"{n} ({posX}, {posY})");
+    }
 
-        public async Task<Ville> CreerAsync(string nom, double posX, double posY)
-        {
-            VerifierAdmin();
+    /// <summary>Place la ville sur la carte (clic de l'administrateur).</summary>
+    public async Task MettreAJourPosition(int id, int posX, int posY, int acteurId)
+    {
+        await ControleAcces.VerifierRole(_db, acteurId, RoleUtilisateur.Admin);
+        VerifierPosition(posX, posY);
+        Ville ville = await _db.Villes.FirstOrDefaultAsync(v => v.Id == id)
+            ?? throw new InvalidOperationException("Ville introuvable.");
+        ville.PosX = posX;
+        ville.PosY = posY;
+        await _db.SaveChangesAsync();
+        await _journal.Enregistrer(acteurId, "Position ville", nameof(Ville), id, $"{ville.Nom} ({posX}, {posY})");
+    }
 
-            if (string.IsNullOrWhiteSpace(nom))
-            {
-                throw new ArgumentException("Le nom de la ville est obligatoire.");
-            }
+    /// <summary>Supprime une ville jamais utilisée (ni trajet ni arrêt).</summary>
+    public async Task Supprimer(int id, int acteurId)
+    {
+        await ControleAcces.VerifierRole(_db, acteurId, RoleUtilisateur.Admin);
+        Ville ville = await _db.Villes.FirstOrDefaultAsync(v => v.Id == id)
+            ?? throw new InvalidOperationException("Ville introuvable.");
+        bool utilisee = await _db.Trajets.AnyAsync(t => t.VilleDepartId == id || t.VilleArriveeId == id)
+                        || await _db.ArretsTrajet.AnyAsync(a => a.VilleId == id);
+        if (utilisee)
+            throw new InvalidOperationException($"{ville.Nom} est utilisée par un trajet : suppression impossible.");
 
-            string nomPropre = nom.Trim();
-            bool existe = await _context.Villes
-                .AnyAsync(v => v.Nom.ToLower() == nomPropre.ToLower());
+        _db.Villes.Remove(ville);
+        await _db.SaveChangesAsync();
+        await _journal.Enregistrer(acteurId, "Suppression ville", nameof(Ville), id, ville.Nom);
+    }
 
-            if (existe)
-            {
-                throw new InvalidOperationException($"La ville '{nomPropre}' existe deja.");
-            }
+    private async Task<string> VerifierNom(string nom, int? ignorerId)
+    {
+        string n = (nom ?? string.Empty).Trim();
+        if (n.Length == 0)
+            throw new InvalidOperationException("Le nom de la ville est obligatoire.");
+        if (await _db.Villes.AnyAsync(v => v.Nom == n && v.Id != ignorerId))
+            throw new InvalidOperationException($"La ville « {n} » existe déjà.");
+        return n;
+    }
 
-            var ville = new Ville
-            {
-                Nom = nomPropre,
-                PosX = posX,
-                PosY = posY
-            };
-
-            _context.Villes.Add(ville);
-            await _context.SaveChangesAsync();
-
-            if (_journalService != null)
-            {
-                await _journalService.Enregistrer(
-                    SessionManager.UtilisateurCourant?.Id,
-                    "CREATION_VILLE",
-                    "Ville",
-                    ville.Id,
-                    $"Creation de la ville {ville.Nom} (X={ville.PosX}, Y={ville.PosY})"
-                );
-            }
-
-            return ville;
-        }
-
-        public async Task<Ville> ModifierAsync(int id, string nom, double posX, double posY)
-        {
-            VerifierAdmin();
-
-            if (string.IsNullOrWhiteSpace(nom))
-            {
-                throw new ArgumentException("Le nom de la ville est obligatoire.");
-            }
-
-            var ville = await _context.Villes.FirstOrDefaultAsync(v => v.Id == id);
-            if (ville == null)
-            {
-                throw new KeyNotFoundException("Ville introuvable.");
-            }
-
-            string nomPropre = nom.Trim();
-            bool doublon = await _context.Villes
-                .AnyAsync(v => v.Id != id && v.Nom.ToLower() == nomPropre.ToLower());
-
-            if (doublon)
-            {
-                throw new InvalidOperationException($"Une autre ville porte deja le nom '{nomPropre}'.");
-            }
-
-            ville.Nom = nomPropre;
-            ville.PosX = posX;
-            ville.PosY = posY;
-
-            await _context.SaveChangesAsync();
-
-            if (_journalService != null)
-            {
-                await _journalService.Enregistrer(
-                    SessionManager.UtilisateurCourant?.Id,
-                    "MODIFICATION_VILLE",
-                    "Ville",
-                    ville.Id,
-                    $"Modification de la ville {ville.Nom} (X={ville.PosX}, Y={ville.PosY})"
-                );
-            }
-
-            return ville;
-        }
-
-        public async Task MettreAJourPositionAsync(int id, double posX, double posY)
-        {
-            VerifierAdmin();
-
-            var ville = await _context.Villes.FirstOrDefaultAsync(v => v.Id == id);
-            if (ville == null)
-            {
-                throw new KeyNotFoundException("Ville introuvable.");
-            }
-
-            ville.PosX = posX;
-            ville.PosY = posY;
-
-            await _context.SaveChangesAsync();
-
-            if (_journalService != null)
-            {
-                await _journalService.Enregistrer(
-                    SessionManager.UtilisateurCourant?.Id,
-                    "POSITION_CARTE_VILLE",
-                    "Ville",
-                    ville.Id,
-                    $"Position mise a jour pour {ville.Nom} : ({posX}, {posY})"
-                );
-            }
-        }
+    private static void VerifierPosition(int x, int y)
+    {
+        if (x < 0 || y < 0 || x > LargeurCarte || y > HauteurCarte)
+            throw new InvalidOperationException(
+                $"Position hors de la carte (0 à {LargeurCarte}, 0 à {HauteurCarte}).");
     }
 }

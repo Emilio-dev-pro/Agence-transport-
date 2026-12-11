@@ -1,252 +1,138 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.EntityFrameworkCore;
+// Propriétaire : Membre 4
+// Bus : immatriculation (unique), type, capacité, état (Disponible /
+// EnMaintenance). On ne supprime jamais un bus : on le désactive.
+
 using AgenceBus.Core.Data;
 using AgenceBus.Core.Enums;
 using AgenceBus.Core.Models;
-using AgenceBus.Core.Session;
+using Microsoft.EntityFrameworkCore;
 
-namespace AgenceBus.Core.Services
+namespace AgenceBus.Core.Services;
+
+public class BusService
 {
-    public class BusService
+    public const int CapaciteMax = 100;
+
+    private readonly AppDbContext _db;
+    private readonly JournalService _journal;
+
+    public BusService(AppDbContext db)
     {
-        private readonly AppDbContext _context;
-        private readonly JournalService? _journalService;
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _journal = new JournalService(db);
+    }
 
-        public BusService(AppDbContext context, JournalService? journalService = null)
+    public async Task<List<Bus>> Lister(string? recherche = null, TypeBus? type = null,
+        StatutBus? statut = null, bool inclureInactifs = false)
+    {
+        var requete = _db.Bus.AsNoTracking().AsQueryable();
+        if (!inclureInactifs)
+            requete = requete.Where(b => b.Actif);
+        if (type != null)
+            requete = requete.Where(b => b.Type == type);
+        if (statut != null)
+            requete = requete.Where(b => b.Statut == statut);
+        if (!string.IsNullOrWhiteSpace(recherche))
         {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-            _journalService = journalService;
+            string t = recherche.Trim();
+            requete = requete.Where(b => b.Immatriculation.Contains(t));
         }
+        return await requete.OrderBy(b => b.Immatriculation).ToListAsync();
+    }
 
-        private static void VerifierAdmin()
-        {
-            var role = SessionManager.UtilisateurCourant?.Role;
-            if (role != RoleUtilisateur.Admin)
-            {
-                throw new UnauthorizedAccessException("Action reservee a l'administrateur.");
-            }
-        }
+    public async Task<Bus?> ObtenirParId(int id)
+        => await _db.Bus.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id);
 
-        public async Task<List<Bus>> ListerAsync(
-            string? recherche = null,
-            TypeBus? typeBus = null,
-            StatutBus? statut = null,
-            bool inclureInactifs = false)
-        {
-            IQueryable<Bus> query = _context.Buses.AsNoTracking();
+    public async Task<Bus> Creer(string immatriculation, TypeBus type, int capacite, StatutBus statut, int acteurId)
+    {
+        await ControleAcces.VerifierRole(_db, acteurId, RoleUtilisateur.Admin);
+        string immat = await VerifierImmatriculation(immatriculation, null);
+        VerifierCapacite(capacite);
 
-            if (!inclureInactifs)
-            {
-                query = query.Where(b => b.Actif);
-            }
+        var bus = new Bus { Immatriculation = immat, Type = type, Capacite = capacite, Statut = statut, Actif = true };
+        _db.Bus.Add(bus);
+        await _db.SaveChangesAsync();
 
-            if (typeBus.HasValue)
-            {
-                query = query.Where(b => b.Type == typeBus.Value);
-            }
+        await _journal.Enregistrer(acteurId, "Création bus", nameof(Bus), bus.Id,
+            $"{immat} ({type}, {capacite} places)");
+        return bus;
+    }
 
-            if (statut.HasValue)
-            {
-                query = query.Where(b => b.Statut == statut.Value);
-            }
+    /// <summary>
+    /// Modifie le bus. Si des places sont déjà vendues sur ses voyages à venir,
+    /// la capacité ne peut pas descendre sous le plus grand siège vendu, et le
+    /// type ne change pas (le prix des billets en dépend).
+    /// </summary>
+    public async Task Modifier(int id, string immatriculation, TypeBus type, int capacite, StatutBus statut,
+        int acteurId)
+    {
+        await ControleAcces.VerifierRole(_db, acteurId, RoleUtilisateur.Admin);
+        Bus bus = await _db.Bus.FirstOrDefaultAsync(b => b.Id == id)
+            ?? throw new InvalidOperationException("Bus introuvable.");
+        string immat = await VerifierImmatriculation(immatriculation, id);
+        VerifierCapacite(capacite);
 
-            if (!string.IsNullOrWhiteSpace(recherche))
-            {
-                string terme = recherche.Trim().ToLowerInvariant();
-                query = query.Where(b => b.Immatriculation.ToLower().Contains(terme));
-            }
+        var vendus = _db.Passagers.Where(p => p.SiegeOccupe != null && p.Voyage.BusId == id
+                                              && (p.Voyage.Statut == StatutVoyage.Planifie
+                                                  || p.Voyage.Statut == StatutVoyage.EnCours));
+        int siegeMax = await vendus.MaxAsync(p => (int?)p.NumeroSiege) ?? 0;
+        if (capacite < siegeMax)
+            throw new InvalidOperationException(
+                $"Capacité trop petite : le siège {siegeMax} est déjà vendu sur un voyage de ce bus.");
+        if (type != bus.Type && siegeMax > 0)
+            throw new InvalidOperationException(
+                "Le type ne peut pas changer : des billets sont déjà vendus sur ses voyages à venir.");
 
-            return await query
-                .OrderBy(b => b.Immatriculation)
-                .ToListAsync();
-        }
+        bus.Immatriculation = immat;
+        bus.Type = type;
+        bus.Capacite = capacite;
+        bus.Statut = statut;
+        await _db.SaveChangesAsync();
 
-        public async Task<Bus?> ObtenirParIdAsync(int id)
-        {
-            return await _context.Buses
-                .AsNoTracking()
-                .FirstOrDefaultAsync(b => b.Id == id);
-        }
+        await _journal.Enregistrer(acteurId, "Modification bus", nameof(Bus), id,
+            $"{immat} ({type}, {capacite} places, {statut})");
+    }
 
-        public async Task<Bus> CreerAsync(
-            string immatriculation,
-            TypeBus type,
-            int capacite,
-            StatutBus statut = StatutBus.Disponible)
-        {
-            VerifierAdmin();
+    public async Task ChangerStatut(int id, StatutBus statut, int acteurId)
+    {
+        await ControleAcces.VerifierRole(_db, acteurId, RoleUtilisateur.Admin);
+        Bus bus = await _db.Bus.FirstOrDefaultAsync(b => b.Id == id)
+            ?? throw new InvalidOperationException("Bus introuvable.");
+        bus.Statut = statut;
+        await _db.SaveChangesAsync();
+        await _journal.Enregistrer(acteurId, "Changement état bus", nameof(Bus), id, $"{bus.Immatriculation} : {statut}");
+    }
 
-            if (string.IsNullOrWhiteSpace(immatriculation))
-            {
-                throw new ArgumentException("L'immatriculation du bus est obligatoire.");
-            }
+    /// <summary>Retire ou remet le bus en service. Retrait refusé s'il a des voyages à venir.</summary>
+    public async Task ChangerEtat(int id, bool actif, int acteurId)
+    {
+        await ControleAcces.VerifierRole(_db, acteurId, RoleUtilisateur.Admin);
+        Bus bus = await _db.Bus.FirstOrDefaultAsync(b => b.Id == id)
+            ?? throw new InvalidOperationException("Bus introuvable.");
+        if (!actif && await _db.Voyages.AnyAsync(v => v.BusId == id
+                && (v.Statut == StatutVoyage.Planifie || v.Statut == StatutVoyage.EnCours)))
+            throw new InvalidOperationException(
+                "Ce bus a des voyages planifiés ou en cours : changez de bus ou annulez-les d'abord.");
 
-            if (capacite <= 0)
-            {
-                throw new ArgumentException("La capacite du bus doit etre superieure a zero.");
-            }
+        bus.Actif = actif;
+        await _db.SaveChangesAsync();
+        await _journal.Enregistrer(acteurId, actif ? "Remise en service bus" : "Retrait bus", nameof(Bus), id,
+            bus.Immatriculation);
+    }
 
-            string immatNormalisee = immatriculation.Trim().ToUpperInvariant();
+    private async Task<string> VerifierImmatriculation(string immatriculation, int? ignorerId)
+    {
+        string immat = (immatriculation ?? string.Empty).Trim().ToUpperInvariant();
+        if (immat.Length == 0)
+            throw new InvalidOperationException("L'immatriculation est obligatoire.");
+        if (await _db.Bus.AnyAsync(b => b.Immatriculation == immat && b.Id != ignorerId))
+            throw new InvalidOperationException($"Un bus immatriculé {immat} existe déjà.");
+        return immat;
+    }
 
-            bool existe = await _context.Buses
-                .AnyAsync(b => b.Immatriculation.ToUpper() == immatNormalisee);
-
-            if (existe)
-            {
-                throw new InvalidOperationException($"Un bus avec l'immatriculation '{immatNormalisee}' existe deja.");
-            }
-
-            var bus = new Bus
-            {
-                Immatriculation = immatNormalisee,
-                Type = type,
-                Capacite = capacite,
-                Statut = statut,
-                Actif = true
-            };
-
-            _context.Buses.Add(bus);
-            await _context.SaveChangesAsync();
-
-            if (_journalService != null)
-            {
-                await _journalService.Enregistrer(
-                    SessionManager.UtilisateurCourant?.Id,
-                    "CREATION_BUS",
-                    "Bus",
-                    bus.Id,
-                    $"Creation du bus {bus.Immatriculation} ({bus.Type}, {bus.Capacite} places)"
-                );
-            }
-
-            return bus;
-        }
-
-        public async Task<Bus> ModifierAsync(
-            int id,
-            string immatriculation,
-            TypeBus type,
-            int capacite,
-            StatutBus statut,
-            bool actif)
-        {
-            VerifierAdmin();
-
-            if (string.IsNullOrWhiteSpace(immatriculation))
-            {
-                throw new ArgumentException("L'immatriculation du bus est obligatoire.");
-            }
-
-            if (capacite <= 0)
-            {
-                throw new ArgumentException("La capacite du bus doit etre superieure a zero.");
-            }
-
-            var bus = await _context.Buses.FirstOrDefaultAsync(b => b.Id == id);
-            if (bus == null)
-            {
-                throw new KeyNotFoundException("Bus introuvable.");
-            }
-
-            string immatNormalisee = immatriculation.Trim().ToUpperInvariant();
-
-            bool doublon = await _context.Buses
-                .AnyAsync(b => b.Id != id && b.Immatriculation.ToUpper() == immatNormalisee);
-
-            if (doublon)
-            {
-                throw new InvalidOperationException($"Un autre bus utilise deja l'immatriculation '{immatNormalisee}'.");
-            }
-
-            // Si la capacite diminue, verifier qu'aucun voyage actif ou reservation n'exige plus de places
-            if (capacite < bus.Capacite)
-            {
-                int siegeMaxReserve = await _context.Passagers
-                    .Where(p => p.Voyage.BusId == id && p.SiegeOccupe != null)
-                    .Select(p => (int?)p.NumeroSiege)
-                    .MaxAsync() ?? 0;
-
-                if (siegeMaxReserve > capacite)
-                {
-                    throw new InvalidOperationException(
-                        $"Impossible de reduire la capacite a {capacite} : le siege {siegeMaxReserve} est deja reserve."
-                    );
-                }
-            }
-
-            bus.Immatriculation = immatNormalisee;
-            bus.Type = type;
-            bus.Capacite = capacite;
-            bus.Statut = statut;
-            bus.Actif = actif;
-
-            await _context.SaveChangesAsync();
-
-            if (_journalService != null)
-            {
-                await _journalService.Enregistrer(
-                    SessionManager.UtilisateurCourant?.Id,
-                    "MODIFICATION_BUS",
-                    "Bus",
-                    bus.Id,
-                    $"Modification du bus {bus.Immatriculation} (Statut: {bus.Statut}, Actif: {bus.Actif})"
-                );
-            }
-
-            return bus;
-        }
-
-        public async Task ChangerStatutAsync(int id, StatutBus nouveauStatut)
-        {
-            VerifierAdmin();
-
-            var bus = await _context.Buses.FirstOrDefaultAsync(b => b.Id == id);
-            if (bus == null)
-            {
-                throw new KeyNotFoundException("Bus introuvable.");
-            }
-
-            bus.Statut = nouveauStatut;
-            await _context.SaveChangesAsync();
-
-            if (_journalService != null)
-            {
-                await _journalService.Enregistrer(
-                    SessionManager.UtilisateurCourant?.Id,
-                    "CHANGEMENT_STATUT_BUS",
-                    "Bus",
-                    bus.Id,
-                    $"Statut du bus {bus.Immatriculation} change en {nouveauStatut}"
-                );
-            }
-        }
-
-        public async Task DesactiverAsync(int id)
-        {
-            VerifierAdmin();
-
-            var bus = await _context.Buses.FirstOrDefaultAsync(b => b.Id == id);
-            if (bus == null)
-            {
-                throw new KeyNotFoundException("Bus introuvable.");
-            }
-
-            bus.Actif = false;
-            await _context.SaveChangesAsync();
-
-            if (_journalService != null)
-            {
-                await _journalService.Enregistrer(
-                    SessionManager.UtilisateurCourant?.Id,
-                    "DESACTIVATION_BUS",
-                    "Bus",
-                    bus.Id,
-                    $"Desactivation du bus {bus.Immatriculation}"
-                );
-            }
-        }
+    private static void VerifierCapacite(int capacite)
+    {
+        if (capacite < 1 || capacite > CapaciteMax)
+            throw new InvalidOperationException($"La capacité doit être entre 1 et {CapaciteMax} places.");
     }
 }
