@@ -159,6 +159,47 @@ if (cleEcran == "ClotureCaisse")
     _navigationService.NavigateTo(new Paiement.ClotureCaisseViewModel());
     return;
 }
+// Exemple à adapter selon les valeurs exactes de CleEcran dans ta liste Menus :
+if (cleEcran == "Réservations" || cleEcran == "MesReservations")
+{
+    _navigationService.NavigateTo(new Reservation.MesReservationsViewModel());
+    return;
+}
+
+if (cleEcran == "Factures & Reçus"|| cleEcran == "Documents" || cleEcran == "Recus")
+{
+    _navigationService.NavigateTo(new Admin.DocumentsViewModel());
+    return;
+}
+if (cleEcran == "Réservations" || cleEcran == "ReservationsAdmin")
+{
+    _navigationService.NavigateTo(new Admin.ReservationsAdminViewModel());
+    return;
+}
+
+if (cleEcran == "Factures & Reçus" || cleEcran == "Documents" || cleEcran == "Recus")
+{
+    _navigationService.NavigateTo(new Admin.DocumentsViewModel());
+    return;
+}
+
+if (cleEcran == "Rapports")
+{
+    _navigationService.NavigateTo(new Admin.RapportsViewModel());
+    return;
+}
+
+if (cleEcran == "Journal d'activité" || cleEcran == "Journal")
+{
+    _navigationService.NavigateTo(new Admin.JournalViewModel());
+    return;
+}
+
+if (cleEcran == "Paramètres agence" || cleEcran == "Parametres")
+{
+    _navigationService.NavigateTo(new Admin.ParametresViewModel());
+    return;
+}
 
     // Pour les autres écrans pas encore créés :
     _navigationService.NavigateTo(null);

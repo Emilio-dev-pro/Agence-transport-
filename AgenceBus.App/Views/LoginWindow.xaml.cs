@@ -9,7 +9,17 @@ namespace AgenceBus.App.Views
         public LoginWindow()
         {
             InitializeComponent();
-            DataContext = new LoginViewModel();
+
+            var viewModel = new LoginViewModel();
+            viewModel.ConnexionReussie += OnConnexionReussie;
+            DataContext = viewModel;
+        }
+
+        private void OnConnexionReussie(string role)
+        {
+            var mainWindow = new MainWindow(role);
+            mainWindow.Show();
+            Close();
         }
 
         private void MotDePasseBox_PasswordChanged(object sender, RoutedEventArgs e)

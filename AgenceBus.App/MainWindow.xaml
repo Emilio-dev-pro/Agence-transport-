@@ -49,6 +49,21 @@
 <DataTemplate DataType="{x:Type payVm:ClotureCaisseViewModel}">
     <payViews:ClotureCaisseView />
 </DataTemplate>
+<DataTemplate DataType="{x:Type adminVm:ReservationsAdminViewModel}">
+    <adminViews:ReservationsAdminView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type adminVm:DocumentsViewModel}">
+    <adminViews:DocumentsView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type adminVm:RapportsViewModel}">
+    <adminViews:RapportsView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type adminVm:JournalViewModel}">
+    <adminViews:JournalView />
+</DataTemplate>
+<DataTemplate DataType="{x:Type adminVm:ParametresViewModel}">
+    <adminViews:ParametresView />
+</DataTemplate>
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
