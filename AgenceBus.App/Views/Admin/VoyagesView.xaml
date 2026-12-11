@@ -2,14 +2,12 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AgenceBus.App.Controls">
-             <controls:MapControl VilleDepart="Yaoundé"
-                         VilleArrivee="Douala"
-                         Margin="0,16,0,0" />
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0"
@@ -120,5 +118,11 @@
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
+
+        <!-- Carte du trajet -->
+        <controls:MapControl Grid.Row="3"
+                             VilleDepart="Yaoundé"
+                             VilleArrivee="Douala"
+                             Margin="0,16,0,0" />
     </Grid>
 </UserControl>
