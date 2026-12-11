@@ -117,7 +117,7 @@ public static class DbInitializer
         return true;
     }
 
-    private static Utilisateur NouveauCompte(AppDbContext db, string nom, string prenom,
+    private static Utilisateur NouveauCompte(AppDbContext db, string prenom, string nom,
         PostePersonnel poste, RoleUtilisateur role, string nomUtilisateur, string motDePasse)
     {
         var compte = new Utilisateur
