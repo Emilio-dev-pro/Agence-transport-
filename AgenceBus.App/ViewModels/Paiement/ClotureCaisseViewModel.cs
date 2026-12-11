@@ -1,101 +1,109 @@
 using System;
 using System.Collections.ObjectModel;
-using System.Linq;
+using System.Globalization;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using AgenceBus.App.Helpers;
+using AgenceBus.Core.Dtos;
+using AgenceBus.Core.Services;
 
 namespace AgenceBus.App.ViewModels.Paiement
 {
-    public class ClotureResumeLigneItem
+    /// <summary>
+    /// Clôture de caisse du caissier connecté : paiements du jour, totaux
+    /// espèces / Mobile Money, écart avec les espèces comptées, PDF signé.
+    /// </summary>
+    public class ClotureCaisseViewModel : EcranViewModel
     {
-        public string ModePaiement { get; set; } = string.Empty;
-        public int NombreOperations { get; set; }
-        public decimal MontantTotal { get; set; }
-    }
-
-    public class ClotureCaisseViewModel : ViewModelBase
-    {
-        private decimal _montantEspecesCompte = 5000;
-        private string _commentaireCloture = string.Empty;
-        private string _statutCloture = "Ouverte";
+        private DateTime? _date = DateTime.Today;
+        private ClotureCaisseDto? _cloture;
+        private string _especesComptees = string.Empty;
         private string _messageStatut = string.Empty;
 
         public ClotureCaisseViewModel()
         {
-            ResumeParMode = new ObservableCollection<ClotureResumeLigneItem>
-            {
-                new() { ModePaiement = "Espèces", NombreOperations = 1, MontantTotal = 5000 },
-                new() { ModePaiement = "Mobile Money", NombreOperations = 1, MontantTotal = 6500 },
-                new() { ModePaiement = "Carte bancaire", NombreOperations = 0, MontantTotal = 0 }
-            };
-
-            CloturerCaisseCommand = new RelayCommand(_ => CloturerCaisse());
-            ActualiserCommand = new RelayCommand(_ => Actualiser());
+            ActualiserCommand = new AsyncCommand(ChargerCloture);
+            CloturerCaisseCommand = new AsyncCommand(ImprimerCloture, () => _cloture != null);
         }
 
-        public ObservableCollection<ClotureResumeLigneItem> ResumeParMode { get; }
+        public ObservableCollection<ClotureLigneDto> Paiements { get; } = new();
 
-        public decimal TotalEspecesAttendu =>
-            ResumeParMode.FirstOrDefault(x => x.ModePaiement == "Espèces")?.MontantTotal ?? 0;
+        public DateTime? Date { get => _date; set { if (SetProperty(ref _date, value)) _ = ChargerCloture(); } }
 
-        public decimal TotalMobileMoney =>
-            ResumeParMode.FirstOrDefault(x => x.ModePaiement == "Mobile Money")?.MontantTotal ?? 0;
+        public decimal TotalGeneral => _cloture?.Total ?? 0;
+        public decimal TotalEspeces => _cloture?.TotalEspeces ?? 0;
+        public decimal TotalMobileMoney => _cloture?.TotalMobileMoney ?? 0;
+        public int NbPaiements => _cloture?.NbPaiements ?? 0;
 
-        public decimal TotalCarte =>
-            ResumeParMode.FirstOrDefault(x => x.ModePaiement == "Carte bancaire")?.MontantTotal ?? 0;
-
-        public decimal TotalGeneral => ResumeParMode.Sum(x => x.MontantTotal);
-
-        public decimal MontantEspecesCompte
+        public string EspecesComptees
         {
-            get => _montantEspecesCompte;
+            get => _especesComptees;
             set
             {
-                if (SetProperty(ref _montantEspecesCompte, value))
-                {
-                    OnPropertyChanged(nameof(EcartEspeces));
-                }
+                if (SetProperty(ref _especesComptees, value))
+                    OnPropertyChanged(nameof(Ecart));
             }
         }
 
-        public decimal EcartEspeces => MontantEspecesCompte - TotalEspecesAttendu;
-
-        public string CommentaireCloture
+        /// <summary>Écart entre les espèces comptées dans le tiroir et les espèces encaissées (informatif).</summary>
+        public string Ecart
         {
-            get => _commentaireCloture;
-            set => SetProperty(ref _commentaireCloture, value);
+            get
+            {
+                if (string.IsNullOrWhiteSpace(EspecesComptees))
+                    return "Saisissez les espèces comptées";
+                if (!decimal.TryParse(EspecesComptees.Replace(" ", ""), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out decimal compte))
+                    return "Montant invalide";
+                decimal ecart = compte - TotalEspeces;
+                return ecart == 0 ? "Caisse juste (0 FCFA)"
+                    : ecart > 0 ? $"Excédent : {Libelles.Montant(ecart)}"
+                    : $"Manque : {Libelles.Montant(-ecart)}";
+            }
         }
 
-        public string StatutCloture
-        {
-            get => _statutCloture;
-            set => SetProperty(ref _statutCloture, value);
-        }
+        public string MessageStatut { get => _messageStatut; private set => SetProperty(ref _messageStatut, value); }
 
-        public string MessageStatut
-        {
-            get => _messageStatut;
-            set => SetProperty(ref _messageStatut, value);
-        }
-
-        public ICommand CloturerCaisseCommand { get; }
         public ICommand ActualiserCommand { get; }
+        public ICommand CloturerCaisseCommand { get; }
 
-        private void CloturerCaisse()
+        public override async Task Charger()
         {
-            StatutCloture = "Clôturée";
-            MessageStatut =
-                $"Caisse clôturée le {DateTime.Now:dd/MM/yyyy à HH:mm} — Total : {TotalGeneral} FCFA (Écart espèces : {EcartEspeces} FCFA).";
+            await ChargerCloture();
+            ActiverRafraichissement(15);
         }
 
-        private void Actualiser()
+        protected override async Task Rafraichir() => Afficher(await Lire());
+
+        private Task<ClotureCaisseDto> Lire()
         {
-            OnPropertyChanged(nameof(TotalEspecesAttendu));
-            OnPropertyChanged(nameof(TotalMobileMoney));
-            OnPropertyChanged(nameof(TotalCarte));
+            DateTime jour = (Date ?? DateTime.Today).Date;
+            return Donnees.Avec(db => new RapportService(db).ObtenirClotureCaisse(Donnees.Moi, jour));
+        }
+
+        private readonly Serie _serie = new();
+
+        private Task ChargerCloture() => _serie.Lancer(() => Lecture(async () => Afficher(await Lire())));
+
+        private void Afficher(ClotureCaisseDto cloture)
+        {
+            _cloture = cloture;
+            Paiements.Clear();
+            foreach (ClotureLigneDto l in cloture.Lignes)
+                Paiements.Add(l);
             OnPropertyChanged(nameof(TotalGeneral));
-            OnPropertyChanged(nameof(EcartEspeces));
-            MessageStatut = $"Totaux actualisés — Total général : {TotalGeneral} FCFA.";
+            OnPropertyChanged(nameof(TotalEspeces));
+            OnPropertyChanged(nameof(TotalMobileMoney));
+            OnPropertyChanged(nameof(NbPaiements));
+            OnPropertyChanged(nameof(Ecart));
+            MessageStatut = $"{cloture.Caissier} - {cloture.Date:dddd dd MMMM yyyy} - {cloture.NbPaiements} paiement(s)";
+        }
+
+        private async Task ImprimerCloture()
+        {
+            DateTime jour = (Date ?? DateTime.Today).Date;
+            byte[]? pdf = null;
+            if (await Executer(async () => pdf = await Donnees.Avec(db => new DocumentService(db).GenererClotureCaisse(Donnees.Moi, jour))))
+                Pdf.Ouvrir(pdf, $"Cloture-{jour:yyyyMMdd}");
         }
     }
 }

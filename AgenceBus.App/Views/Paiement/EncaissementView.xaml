@@ -5,77 +5,141 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="370" />
+        </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.Row="0"
+        <TextBlock Grid.Row="0" Grid.ColumnSpan="2"
                    Text="Encaissement des réservations"
                    Style="{StaticResource TitrePageStyle}" />
 
-        <!-- Panneau encaissement -->
-        <Border Grid.Row="1"
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+            <Border Style="{StaticResource BandeauSuccesStyle}"
+                    Visibility="{Binding AMessageSucces, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageSucces}" TextWrapping="Wrap" Foreground="#065F46" />
+            </Border>
+            <Border Style="{StaticResource BandeauErreurStyle}"
+                    Visibility="{Binding AMessageErreur, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageErreur}" TextWrapping="Wrap" Foreground="#991B1B" />
+            </Border>
+        </StackPanel>
+
+        <!-- Recherche -->
+        <Border Grid.Row="2" Grid.ColumnSpan="2"
                 Style="{StaticResource CarteStyle}"
                 Margin="0,0,0,16">
             <WrapPanel VerticalAlignment="Center">
-                <StackPanel Margin="0,0,12,0" Width="200">
-                    <TextBlock Text="Référence réservation" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding ReferenceRecherche, UpdateSourceTrigger=PropertyChanged}"
+                <StackPanel Margin="0,0,12,0" Width="290">
+                    <TextBlock Text="Référence, n° de facture, nom ou téléphone" Style="{StaticResource LibelleChampStyle}" />
+                    <TextBox Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged, Delay=400}"
                              Style="{StaticResource ChampTexteStyle}" />
                 </StackPanel>
-
-                <StackPanel Margin="0,0,12,0" Width="180">
-                    <TextBlock Text="Mode de paiement" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding ModesPaiement}"
-                              SelectedItem="{Binding ModePaiementSelectionne}"
-                              Padding="6"
-                              FontSize="14" />
+                <StackPanel Margin="0,0,12,0" Width="160">
+                    <TextBlock Text="État" Style="{StaticResource LibelleChampStyle}" />
+                    <ComboBox ItemsSource="{Binding Statuts}" SelectedItem="{Binding Statut}" DisplayMemberPath="Libelle" />
                 </StackPanel>
-
-                <Button Content="Valider encaissement"
-                        Command="{Binding EncaisserCommand}"
-                        Style="{StaticResource BoutonPrimaireStyle}"
-                        VerticalAlignment="Bottom"
-                        Margin="0,0,8,0" />
-
                 <Button Content="Actualiser"
                         Command="{Binding ActualiserCommand}"
+                        Style="{StaticResource BoutonSecondaireStyle}"
                         VerticalAlignment="Bottom"
-                        Padding="12,8"
                         Margin="0,0,12,0" />
-
                 <TextBlock Text="{Binding MessageStatut}"
                            Foreground="{StaticResource PinceauTexteSecondaire}"
-                           VerticalAlignment="Center" />
+                           VerticalAlignment="Bottom" Margin="0,0,0,8" />
             </WrapPanel>
         </Border>
 
         <!-- Liste des réservations -->
-        <Border Grid.Row="2" Style="{StaticResource CarteStyle}">
+        <Border Grid.Row="3" Style="{StaticResource CarteStyle}" Margin="0,0,12,0">
             <DataGrid ItemsSource="{Binding ReservationsAEncaisser}"
-                      SelectedItem="{Binding ReservationSelectionnee}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      CanUserAddRows="False"
-                      RowHeight="34"
-                      FontSize="14">
+                      SelectedItem="{Binding ReservationSelectionnee}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Référence" Binding="{Binding ReferenceReservation}" Width="175" />
-                    <DataGridTextColumn Header="Passager" Binding="{Binding Passager}" Width="*" />
-                    <DataGridTextColumn Header="Voyage" Binding="{Binding Voyage}" Width="*" />
-                    <DataGridTextColumn Header="Montant" Binding="{Binding Montant}" Width="120" />
-                    <DataGridTemplateColumn Header="Statut" Width="165">
+                    <DataGridTextColumn Header="Référence" Binding="{Binding Reference}" Width="125" />
+                    <DataGridTextColumn Header="Client" Binding="{Binding ClientNom}" Width="*" MinWidth="110" />
+                    <DataGridTextColumn Header="Voyage" Binding="{Binding Trajet}" Width="*" MinWidth="110" />
+                    <DataGridTextColumn Header="Départ" Binding="{Binding DateDepart, StringFormat='dd/MM HH:mm'}" Width="85" />
+                    <DataGridTextColumn Header="Montant" Binding="{Binding MontantTotal, Converter={StaticResource MontantConverter}}" Width="95" />
+                    <DataGridTemplateColumn Header="État" Width="80">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding Statut}"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0"
+                                <TextBlock Text="{Binding Statut, Converter={StaticResource LibelleConverter}}"
+                                           Style="{StaticResource CelluleStatutStyle}"
                                            Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
+        </Border>
+
+        <!-- Panneau d'encaissement -->
+        <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource CarteStyle}">
+            <Grid>
+                <TextBlock Text="Sélectionnez une réservation dans la liste pour l'encaisser."
+                           Style="{StaticResource TexteDiscretStyle}" VerticalAlignment="Center" TextAlignment="Center"
+                           Visibility="{Binding ASelection, Converter={StaticResource VisibiliteConverter}, ConverterParameter=Inverse}" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding ASelection, Converter={StaticResource VisibiliteConverter}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding ReservationSelectionnee.Reference}" Style="{StaticResource SousTitreStyle}" />
+                        <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="12" LineHeight="18" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding PassagersSelection}" Margin="0,0,0,10">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock FontSize="12" Margin="0,1">
+                                        <Run Text="• Siège" /> <Run Text="{Binding Siege, Mode=OneWay}" FontWeight="SemiBold" />
+                                        <Run Text=" : " /><Run Text="{Binding Nom, Mode=OneWay}" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Background="#EFF6FF" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Montant à payer (TTC)" Style="{StaticResource LibelleChampStyle}" />
+                                <TextBlock Text="{Binding MontantDu, Converter={StaticResource MontantConverter}}"
+                                           FontSize="26" FontWeight="Bold" Foreground="{StaticResource PinceauPrimaire}" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel IsEnabled="{Binding EstAPayer}"
+                                    Visibility="{Binding EstAPayer, Converter={StaticResource VisibiliteConverter}}">
+                            <TextBlock Text="Mode de paiement" Style="{StaticResource LibelleChampStyle}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <RadioButton Content="Espèces" IsChecked="{Binding EnEspeces}" GroupName="Mode" Margin="0,0,20,0" FontSize="14" />
+                                <RadioButton Content="Mobile Money" IsChecked="{Binding EnMobileMoney}" GroupName="Mode" FontSize="14" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding EnEspeces, Converter={StaticResource VisibiliteConverter}}">
+                                <TextBlock Text="Somme remise par le client (facultatif, pour la monnaie)" Style="{StaticResource LibelleChampStyle}" />
+                                <TextBox Text="{Binding MontantRemis, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                                <TextBlock Text="{Binding Monnaie}" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Foreground="{StaticResource PinceauSucces}" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding EnMobileMoney, Converter={StaticResource VisibiliteConverter}}">
+                                <TextBlock Text="Référence de la transaction Mobile Money *" Style="{StaticResource LibelleChampStyle}" />
+                                <TextBox Text="{Binding ReferenceTransaction, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                            </StackPanel>
+
+                            <Button Content="Encaisser et imprimer le reçu"
+                                    Command="{Binding EncaisserCommand}"
+                                    Style="{StaticResource BoutonSuccesStyle}"
+                                    Margin="0,14,0,0" Padding="14,10" />
+                        </StackPanel>
+
+                        <Button Content="Réimprimer le reçu" Command="{Binding RecuCommand}"
+                                Style="{StaticResource BoutonSecondaireStyle}" Margin="0,10,0,0"
+                                Visibility="{Binding ReservationSelectionnee.RecuId, Converter={StaticResource VisibiliteConverter}}" />
+                        <Button Content="Voir la facture" Command="{Binding FactureCommand}"
+                                Style="{StaticResource BoutonSecondaireStyle}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>
