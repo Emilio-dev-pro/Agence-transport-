@@ -1,8 +1,8 @@
 // Propriétaire : Membre 2
-// Mise en page QuestPDF du REÇU (README, section 9), émis au paiement.
-// Le reçu doit être chargé avec : Utilisateur -> Personnel, Paiement ->
-// Facture, Paiement -> Reservation (Client, Passagers, Voyage -> Trajet ->
-// villes, Voyage -> Bus).
+// Mise en page QuestPDF du REÇU (README, section 9), émis au paiement, au
+// format TICKET (rouleau de caisse 80 mm). Le reçu doit être chargé avec :
+// Utilisateur -> Personnel, Paiement -> Facture, Paiement -> Reservation
+// (Client, Passagers, Voyage -> Trajet -> villes, Voyage -> Bus).
 
 using AgenceBus.Core.Enums;
 using AgenceBus.Core.Models;
@@ -36,66 +36,51 @@ public class RecuTemplate : IDocument
         Reservation r = p.Reservation;
         Voyage v = r.Voyage;
         string devise = _agence.Devise;
-        string sieges = string.Join(", ", r.Passagers.Select(x => x.NumeroSiege).Order());
 
         container.Page(page =>
         {
-            Page(page);
-
-            page.Header().Element(c => EnTete(c, _agence, "REÇU",
-                ("N°", _recu.Numero),
-                ("Le", DateHeure(_recu.DateEmission)),
-                ("Réservation", r.Reference),
-                ("Facture", p.Facture.Numero)));
+            PageTicket(page);
 
             page.Content().Column(col =>
             {
-                col.Spacing(10);
+                EnTeteTicket(col, _agence, "REÇU DE PAIEMENT",
+                    ("N°", _recu.Numero),
+                    ("Le", DateHeure(_recu.DateEmission)),
+                    ("Réservation", r.Reference),
+                    ("Facture", p.Facture.Numero));
 
-                col.Item().Row(row =>
-                {
-                    row.RelativeItem().Element(c => Bloc(c, "Client",
-                        ("Nom", r.Client.NomComplet),
-                        ("Téléphone", r.Client.Telephone),
-                        ("CNI", r.Client.NumeroCNI)));
-                    row.ConstantItem(10);
-                    row.RelativeItem().Element(c => Bloc(c, "Voyage",
-                        ("Trajet", v.Trajet.Libelle),
-                        ("Départ", DateHeure(v.DateHeureDepart)),
-                        ("Bus", TypeBus(v.Bus.Type)),
-                        ("Passagers", r.NbPassagers.ToString()),
-                        ("Sièges", sieges)));
-                });
+                SectionTicket(col, "Client");
+                LigneTicket(col, "Nom", r.Client.NomComplet);
+                LigneTicket(col, "Téléphone", r.Client.Telephone);
 
-                col.Item().Element(c => Bloc(c, "Paiement",
-                    ("Mode", Mode(p.Mode)),
-                    ("Référence de la transaction", p.Mode == ModePaiement.MobileMoney ? p.ReferenceTransaction : null),
-                    ("Date", DateHeure(p.DatePaiement))));
+                SectionTicket(col, "Voyage");
+                LigneTicket(col, "Trajet", $"{v.Trajet.VilleDepart.Nom} - {v.Trajet.VilleArrivee.Nom}");
+                LigneTicket(col, "Départ", DateHeure(v.DateHeureDepart));
+                LigneTicket(col, "Classe", TypeBus(v.Bus.Type));
+                Pointilles(col);
 
-                col.Item().AlignRight().Width(300).Column(tot =>
-                {
-                    LigneTotal(tot, "Total de la facture", Montant(p.Facture.MontantTTC, devise));
-                    LigneTotal(tot, "MONTANT REÇU", Montant(p.Montant, devise), principal: true);
-                    LigneTotal(tot, "Reste à payer", Montant(0, devise));
-                });
+                SectionTicket(col, "Passagers");
+                foreach (Passager pa in r.Passagers.OrderBy(x => x.NumeroSiege))
+                    LigneTicket(col, pa.NomComplet, $"Siège {pa.NumeroSiege}");
+                Pointilles(col);
 
-                col.Item().Element(c => Bandeau(c, "PAYÉ", null, Colors.Green.Darken2));
+                LigneTicket(col, "Mode de paiement", Mode(p.Mode));
+                if (p.Mode == ModePaiement.MobileMoney)
+                    LigneTicket(col, "Réf. transaction", p.ReferenceTransaction);
+                LigneTicket(col, "Total de la facture", Montant(p.Facture.MontantTTC, devise));
+                LigneTicket(col, "MONTANT REÇU", Montant(p.Montant, devise), fort: true);
+                LigneTicket(col, "Reste à payer", Montant(0, devise));
 
-                col.Item().PaddingTop(10).Row(row =>
-                {
-                    row.RelativeItem().Text(t =>
-                    {
-                        t.Span("Encaissé par : ").FontColor(Grise);
-                        t.Span(_recu.Utilisateur.Personnel.NomComplet).SemiBold();
-                    });
-                    row.ConstantItem(220).Height(70).Border(1).BorderColor(Bordure).Padding(6)
-                        .Text("Signature et cachet").FontSize(8).FontColor(Grise);
-                });
+                StatutTicket(col, "PAYÉ", null);
+
+                LigneTicket(col, "Encaissé par", _recu.Utilisateur.Personnel.NomComplet);
+                col.Item().PaddingTop(4).Height(36).Border(0.6f).BorderColor(Colors.Black).Padding(3)
+                    .Text("Signature et cachet").FontSize(6.5f);
+
+                PiedTicket(col,
+                    "Présentez ce reçu et votre pièce d'identité à l'embarquement.",
+                    "Merci de votre confiance et bon voyage !");
             });
-
-            page.Footer().Element(c => PiedDePage(c,
-                "Présentez ce reçu et votre pièce d'identité à l'embarquement.",
-                "Merci de votre confiance et bon voyage !"));
         });
     }
 }

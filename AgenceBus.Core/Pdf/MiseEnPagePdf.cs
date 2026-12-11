@@ -67,6 +67,89 @@ internal static class MiseEnPagePdf
         page.DefaultTextStyle(t => t.FontSize(10).FontColor(Colors.Grey.Darken4));
     }
 
+    // ------------------------------------------------------------------
+    // Format TICKET (facture et reçu) : rouleau de 80 mm de large, imprimé
+    // au guichet sur une imprimante de caisse. La hauteur suit le contenu.
+    // ------------------------------------------------------------------
+
+    public const float LargeurTicketMm = 80;
+
+    public static void PageTicket(PageDescriptor page)
+    {
+        page.ContinuousSize(LargeurTicketMm, Unit.Millimetre);
+        page.MarginHorizontal(4, Unit.Millimetre);
+        page.MarginVertical(5, Unit.Millimetre);
+        page.DefaultTextStyle(t => t.FontSize(8).FontColor(Colors.Black));
+    }
+
+    /// <summary>Agence centrée (logo, nom, coordonnées) puis titre et références du document.</summary>
+    public static void EnTeteTicket(ColumnDescriptor col, ParametreAgence agence, string titre,
+        params (string Libelle, string Valeur)[] references)
+    {
+        if (agence.Logo is { Length: > 0 })
+            col.Item().AlignCenter().Width(40).Height(40).Image(agence.Logo).FitArea();
+        col.Item().AlignCenter().Text(Ou(agence.NomAgence, "Agence Voyage")).FontSize(12).Bold();
+        LigneCentree(col, agence.Adresse);
+        LigneCentree(col, Prefixe("Tél. ", agence.Telephone));
+        LigneCentree(col, agence.Email);
+        LigneCentree(col, Prefixe("N° contribuable : ", agence.NumeroContribuable));
+        LigneCentree(col, Prefixe("RC : ", agence.RegistreCommerce));
+        Pointilles(col);
+        col.Item().AlignCenter().Text(titre).FontSize(12).Bold();
+        foreach (var (libelle, valeur) in references)
+            LigneTicket(col, libelle, valeur);
+        Pointilles(col);
+    }
+
+    /// <summary>Titre de section en capitales (CLIENT, VOYAGE...).</summary>
+    public static void SectionTicket(ColumnDescriptor col, string titre)
+        => col.Item().PaddingTop(2).Text(titre.ToUpperInvariant()).FontSize(8).Bold();
+
+    /// <summary>"Libellé ........ valeur" sur une ligne (ignorée si la valeur est vide).</summary>
+    public static void LigneTicket(ColumnDescriptor col, string libelle, string? valeur, bool fort = false)
+    {
+        if (string.IsNullOrWhiteSpace(valeur))
+            return;
+        col.Item().Row(r =>
+        {
+            var g = r.AutoItem().PaddingRight(6).Text(libelle);
+            var d = r.RelativeItem().AlignRight().Text(valeur);
+            if (fort)
+            {
+                g.Bold().FontSize(10);
+                d.Bold().FontSize(10);
+            }
+        });
+    }
+
+    public static void Pointilles(ColumnDescriptor col)
+        => col.Item().PaddingVertical(4).LineHorizontal(0.6f).LineColor(Colors.Black)
+            .LineDashPattern(new[] { 2f, 2f });
+
+    /// <summary>Statut encadré (PAYÉ, EN ATTENTE DE PAIEMENT...).</summary>
+    public static void StatutTicket(ColumnDescriptor col, string texte, string? sousTexte)
+    {
+        col.Item().PaddingVertical(3).Border(1).BorderColor(Colors.Black).Padding(4).Column(c =>
+        {
+            c.Item().AlignCenter().Text(texte).FontSize(10).Bold();
+            if (!string.IsNullOrWhiteSpace(sousTexte))
+                c.Item().AlignCenter().Text(sousTexte).FontSize(7);
+        });
+    }
+
+    public static void PiedTicket(ColumnDescriptor col, params string?[] textes)
+    {
+        Pointilles(col);
+        foreach (string? t in textes.Where(t => !string.IsNullOrWhiteSpace(t)))
+            col.Item().PaddingTop(2).AlignCenter().Text(t!).FontSize(7).AlignCenter();
+    }
+
+    private static void LigneCentree(ColumnDescriptor col, string? texte)
+    {
+        if (!string.IsNullOrWhiteSpace(texte))
+            col.Item().AlignCenter().Text(texte).FontSize(7.5f).AlignCenter();
+    }
+
     /// <summary>
     /// Agence à gauche (logo, nom, coordonnées, n° contribuable, RC) ; titre
     /// du document et ses références à droite.

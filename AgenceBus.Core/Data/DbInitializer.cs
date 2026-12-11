@@ -71,7 +71,9 @@ public static class DbInitializer
         db.ParametresAgence.Add(new ParametreAgence
         {
             Id = IdParametres,
-            NomAgence = "Agence de voyages (à configurer)"
+            NomAgence = "Agence Voyage",
+            Adresse = "Keyce - Titi Garage",
+            Email = "keyce@agencevoyage"
         });
 
         await EnregistrerSaufDoublonAsync(db, annulation);
