@@ -26,6 +26,35 @@ TABLE DES MATIÈRES
  16. Conventions de code
  17. Livrables
 
+--------------------------------------------------------------------------------
+DÉMARRAGE RAPIDE (installation et lancement)
+--------------------------------------------------------------------------------
+  Prérequis : Windows, SDK .NET 10, MySQL Server 8.4 (sur le PC hôte).
+
+  1. Base de données (une fois, sur le PC hôte ; détails dans
+     database/INSTALL_MYSQL.txt) :
+         mysql -u root -p -e "CREATE DATABASE agence_bus CHARACTER SET utf8mb4
+               COLLATE utf8mb4_unicode_ci"
+         mysql -u root -p agence_bus < database/schema.sql
+         mysql -u root -p agence_bus < database/seed.sql
+  2. Connexion (sur chaque PC) : copier AgenceBus.App/appsettings.example.json
+     en AgenceBus.App/appsettings.local.json et y mettre l'adresse du PC hôte,
+     le port, l'utilisateur MySQL et son mot de passe. Ce fichier n'est jamais
+     envoyé sur GitHub.
+  3. Lancer l'application depuis la racine du dépôt :
+         dotnet run --project AgenceBus.App
+  4. Se connecter. Au premier lancement, l'application crée les comptes :
+         admin / Admin@2026          (administrateur)
+         caissier1 / Caisse1@2026    (caissier de réservation)
+         caissier2 / Caisse2@2026    (caissier de paiement)
+     Changer ces mots de passe (bouton « Mot de passe » en haut à droite).
+  5. Sauvegarde (PC hôte) : double-cliquer sur database/backup.bat, ou
+         database\backup.bat 192.168.1.10 membre4 agence_bus 3306
+     Le fichier daté est créé dans database/backups/ (ignoré par Git).
+
+  Mode d'emploi des écrans : docs/MANUEL_UTILISATEUR.md.
+  Tests à dérouler avant la présentation : docs/PLAN_DE_TEST.md.
+
 
 ================================================================================
 1. PRÉSENTATION DE L'APPLICATION
