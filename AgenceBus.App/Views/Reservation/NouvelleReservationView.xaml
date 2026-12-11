@@ -6,115 +6,176 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.Row="0"
-                   Text="Nouvelle réservation"
-                   Style="{StaticResource TitrePageStyle}" />
+        <TextBlock Grid.ColumnSpan="2" Text="Nouvelle réservation" Style="{StaticResource TitrePageStyle}" />
 
-        <!-- Formulaire réservation -->
-        <Border Grid.Row="1"
-                Style="{StaticResource CarteStyle}"
-                Margin="0,0,0,16">
-            <WrapPanel VerticalAlignment="Center">
-                <StackPanel Margin="0,0,12,8" Width="190">
-                    <TextBlock Text="Nom complet passager" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding NomPassager, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
-                </StackPanel>
+        <!-- Messages -->
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+            <Border Style="{StaticResource BandeauSuccesStyle}"
+                    Visibility="{Binding AMessageSucces, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageSucces}" TextWrapping="Wrap" Foreground="#065F46" />
+            </Border>
+            <Border Style="{StaticResource BandeauErreurStyle}"
+                    Visibility="{Binding AMessageErreur, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageErreur}" TextWrapping="Wrap" Foreground="#991B1B" />
+            </Border>
+        </StackPanel>
 
-                <StackPanel Margin="0,0,12,8" Width="155">
-                    <TextBlock Text="Téléphone" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding TelephonePassager, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,8" Width="210">
-                    <TextBlock Text="Voyage" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding VoyagesDisponibles}"
-                              SelectedItem="{Binding VoyageSelectionne}"
-                              Padding="6"
-                              FontSize="14" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,8" Width="105">
-                    <TextBlock Text="Place" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding PlacesDisponibles}"
-                              SelectedItem="{Binding PlaceSelectionnee}"
-                              Padding="6"
-                              FontSize="14" />
-                </StackPanel>
-
-                <StackPanel Margin="0,0,12,8" Width="115">
-                    <TextBlock Text="Montant" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding Montant, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
-                </StackPanel>
-
-                <Button Content="Enregistrer"
-                        Command="{Binding ValiderReservationCommand}"
-                        Style="{StaticResource BoutonPrimaireStyle}"
-                        VerticalAlignment="Bottom"
-                        Margin="0,0,8,8" />
-
-                <Button Content="Effacer"
-                        Command="{Binding EffacerFormulaireCommand}"
-                        VerticalAlignment="Bottom"
-                        Padding="12,8"
-                        Margin="0,0,0,8" />
-
-                <TextBlock Text="{Binding MessageStatut}"
-                           Foreground="{StaticResource PinceauTexteSecondaire}"
-                           VerticalAlignment="Center"
-                           Margin="12,0,0,8" />
-            </WrapPanel>
+        <!-- 1. Trajet, date, classe -->
+        <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource CarteStyle}" Margin="0,0,0,12" Padding="14,10">
+            <StackPanel>
+                <TextBlock Text="1. Trajet, date et classe" Style="{StaticResource SousTitreStyle}" Margin="0,0,0,6" />
+                <WrapPanel>
+                    <StackPanel Margin="0,0,10,4" Width="170">
+                        <TextBlock Text="Ville de départ" Style="{StaticResource LibelleChampStyle}" />
+                        <ComboBox ItemsSource="{Binding Villes}" SelectedItem="{Binding VilleDepart}" DisplayMemberPath="Libelle" />
+                    </StackPanel>
+                    <Button Content="⇄" ToolTip="Inverser départ et arrivée" Command="{Binding InverserCommand}"
+                            Style="{StaticResource BoutonSecondaireStyle}" VerticalAlignment="Bottom" Margin="0,0,10,4" Padding="10,6" />
+                    <StackPanel Margin="0,0,10,4" Width="170">
+                        <TextBlock Text="Ville d'arrivée" Style="{StaticResource LibelleChampStyle}" />
+                        <ComboBox ItemsSource="{Binding Villes}" SelectedItem="{Binding VilleArrivee}" DisplayMemberPath="Libelle" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,4" Width="150">
+                        <TextBlock Text="Date du voyage" Style="{StaticResource LibelleChampStyle}" />
+                        <DatePicker SelectedDate="{Binding Date}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,4" Width="160">
+                        <TextBlock Text="Classe" Style="{StaticResource LibelleChampStyle}" />
+                        <ComboBox ItemsSource="{Binding Classes}" SelectedItem="{Binding Classe}" DisplayMemberPath="Libelle" />
+                    </StackPanel>
+                    <Button Content="Actualiser" Command="{Binding RechercherCommand}"
+                            Style="{StaticResource BoutonSecondaireStyle}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                </WrapPanel>
+                <TextBlock Text="{Binding TarifsTrajet}" Margin="0,6,0,0" FontWeight="SemiBold"
+                           Foreground="{StaticResource PinceauPrimaire}" TextWrapping="Wrap" />
+            </StackPanel>
         </Border>
 
-        <!-- Réservations créées (à gauche) et plan des sièges (à droite) -->
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <!-- 2. Voyages + 3. client et passagers -->
+        <Grid Grid.Row="3" Grid.Column="0" Margin="0,0,12,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" MinHeight="150" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-        <Border Grid.Column="0" Style="{StaticResource CarteStyle}">
-            <DockPanel>
-                <TextBlock Text="Réservations enregistrées dans la session"
-                           FontSize="16"
-                           FontWeight="SemiBold"
-                           DockPanel.Dock="Top"
-                           Margin="0,0,0,10" />
+            <Border Style="{StaticResource CarteStyle}" Padding="12,10" Margin="0,0,0,12">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <TextBlock Text="2. Choisissez le bus (voyage)" Style="{StaticResource SousTitreStyle}" Margin="0" />
+                        <TextBlock Text="{Binding ResumeRecherche}" Style="{StaticResource TexteDiscretStyle}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DataGrid ItemsSource="{Binding Voyages}" SelectedItem="{Binding VoyageSelectionne}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Départ" Binding="{Binding DateHeureDepart, StringFormat='dd/MM HH:mm'}" Width="88" />
+                            <DataGridTextColumn Header="Trajet" Binding="{Binding Trajet}" Width="*" MinWidth="120" />
+                            <DataGridTextColumn Header="Bus" Binding="{Binding BusImmatriculation}" Width="85" />
+                            <DataGridTextColumn Header="Classe" Binding="{Binding TypeBus}" Width="72" />
+                            <DataGridTextColumn Header="Prix / place" Binding="{Binding PrixUnitaire, Converter={StaticResource MontantConverter}}" Width="92" />
+                            <DataGridTextColumn Header="Libres" Binding="{Binding PlacesLibres}" Width="55" />
+                            <DataGridTextColumn Header="Arrivée" Binding="{Binding DateHeureArriveePrevue, StringFormat='HH:mm'}" Width="60" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
 
-                <DataGrid ItemsSource="{Binding ReservationsCrees}"
-                          AutoGenerateColumns="False"
-                          IsReadOnly="True"
-                          CanUserAddRows="False"
-                          RowHeight="34"
-                          FontSize="14">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Référence" Binding="{Binding Reference}" Width="170" />
-                        <DataGridTextColumn Header="Passager" Binding="{Binding Passager}" Width="*" />
-                        <DataGridTextColumn Header="Voyage" Binding="{Binding Voyage}" Width="*" />
-                        <DataGridTextColumn Header="Place" Binding="{Binding Place}" Width="90" />
-                        <DataGridTextColumn Header="Montant" Binding="{Binding Montant}" Width="110" />
-                        <DataGridTemplateColumn Header="Statut" Width="165">
-                            <DataGridTemplateColumn.CellTemplate>
+            <Border Grid.Row="1" Style="{StaticResource CarteStyle}" Padding="12,10"
+                    IsEnabled="{Binding AVoyage}">
+                <StackPanel>
+                    <TextBlock Text="3. Client et passagers" Style="{StaticResource SousTitreStyle}" Margin="0,0,0,6" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Nom complet du client *" Style="{StaticResource LibelleChampStyle}" />
+                            <TextBox Text="{Binding ClientNom, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Téléphone *" Style="{StaticResource LibelleChampStyle}" />
+                            <TextBox Text="{Binding ClientTelephone, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="N° CNI *" Style="{StaticResource LibelleChampStyle}" />
+                            <TextBox Text="{Binding ClientCni, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ChampTexteStyle}" />
+                        </StackPanel>
+                    </Grid>
+                    <CheckBox Content="Le client voyage (il occupe le premier siège choisi)"
+                              IsChecked="{Binding ClientVoyage}" Margin="0,8,0,8" />
+
+                    <TextBlock Text="Un passager par siège choisi sur le plan (nom et téléphone obligatoires) :"
+                               Style="{StaticResource TexteDiscretStyle}" Margin="0,0,0,4" />
+                    <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Passagers}">
+                            <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding Statut}"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center"
-                                               Margin="8,0"
-                                               Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="2*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="#1D4ED8" CornerRadius="5" Padding="6,4" Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <TextBlock Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center">
+                                                <Run Text="Siège" /> <Run Text="{Binding Siege, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </Border>
+                                        <TextBox Grid.Column="1" Text="{Binding Nom, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource ChampTexteStyle}" ToolTip="Nom complet du passager" />
+                                        <TextBox Grid.Column="3" Text="{Binding Telephone, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource ChampTexteStyle}" ToolTip="Téléphone du passager" />
+                                        <TextBox Grid.Column="5" Text="{Binding Cni, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource ChampTexteStyle}" ToolTip="N° CNI (facultatif pour un enfant)" />
+                                    </Grid>
                                 </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Plan des sièges du voyage choisi -->
+        <Grid Grid.Row="3" Grid.Column="1" Width="300">
+            <controls:SeatMapControl Plan="{Binding Plan}" SiegeCliqueCommand="{Binding SiegeCliqueCommand}"
+                                     Visibility="{Binding AVoyage, Converter={StaticResource VisibiliteConverter}}" />
+            <Border Style="{StaticResource CarteStyle}"
+                    Visibility="{Binding AVoyage, Converter={StaticResource VisibiliteConverter}, ConverterParameter=Inverse}">
+                <TextBlock Text="Choisissez un voyage dans la liste : le plan de ses sièges (libres, réservés, payés) s'affichera ici."
+                           Style="{StaticResource TexteDiscretStyle}" VerticalAlignment="Center" TextAlignment="Center" />
+            </Border>
+        </Grid>
+
+        <!-- 4. Total et validation -->
+        <Border Grid.Row="4" Grid.ColumnSpan="2" Style="{StaticResource CarteStyle}" Margin="0,12,0,0" Padding="14,10">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Valider la réservation et imprimer la facture"
+                        Command="{Binding ValiderCommand}" Style="{StaticResource BoutonSuccesStyle}" Padding="16,9" />
+                <Button DockPanel.Dock="Right" Content="Effacer" Command="{Binding EffacerCommand}"
+                        Style="{StaticResource BoutonSecondaireStyle}" Margin="0,0,10,0" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ResumeTotal}" Style="{StaticResource TexteDiscretStyle}" FontSize="13" />
+                    <TextBlock FontSize="20" FontWeight="Bold" Foreground="{StaticResource PinceauPrimaire}">
+                        <Run Text="Total à payer :" /> <Run Text="{Binding Total, Mode=OneWay, Converter={StaticResource MontantConverter}}" />
+                    </TextBlock>
+                </StackPanel>
             </DockPanel>
         </Border>
-
-            <controls:SeatMapControl Grid.Column="1" Margin="16,0,0,0" />
-        </Grid>
     </Grid>
 </UserControl>

@@ -5,70 +5,123 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0"
                    Text="Mes réservations"
                    Style="{StaticResource TitrePageStyle}" />
 
+        <StackPanel Grid.Row="1">
+            <Border Style="{StaticResource BandeauSuccesStyle}"
+                    Visibility="{Binding AMessageSucces, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageSucces}" TextWrapping="Wrap" Foreground="#065F46" />
+            </Border>
+            <Border Style="{StaticResource BandeauErreurStyle}"
+                    Visibility="{Binding AMessageErreur, Converter={StaticResource VisibiliteConverter}}">
+                <TextBlock Text="{Binding MessageErreur}" TextWrapping="Wrap" Foreground="#991B1B" />
+            </Border>
+        </StackPanel>
+
         <!-- Barre recherche et actions -->
-        <Border Grid.Row="1"
+        <Border Grid.Row="2"
                 Style="{StaticResource CarteStyle}"
                 Margin="0,0,0,16">
-            <WrapPanel VerticalAlignment="Center">
-                <StackPanel Margin="0,0,12,0" Width="220">
-                    <TextBlock Text="Référence ou passager" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource ChampTexteStyle}" />
-                </StackPanel>
-
-                <Button Content="Actualiser"
-                        Command="{Binding ActualiserCommand}"
-                        Style="{StaticResource BoutonPrimaireStyle}"
-                        VerticalAlignment="Bottom"
-                        Margin="0,0,8,0" />
-
-                <Button Content="Annuler sélection"
-                        Command="{Binding AnnulerReservationCommand}"
-                        VerticalAlignment="Bottom"
-                        Padding="12,8"
-                        Margin="0,0,12,0" />
-
+            <StackPanel>
+                <WrapPanel VerticalAlignment="Center">
+                    <StackPanel Margin="0,0,10,6" Width="250">
+                        <TextBlock Text="Référence, facture, nom ou téléphone" Style="{StaticResource LibelleChampStyle}" />
+                        <TextBox Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged, Delay=400}"
+                                 Style="{StaticResource ChampTexteStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,6" Width="150">
+                        <TextBlock Text="État" Style="{StaticResource LibelleChampStyle}" />
+                        <ComboBox ItemsSource="{Binding Statuts}" SelectedItem="{Binding Statut}" DisplayMemberPath="Libelle" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,6" Width="135">
+                        <TextBlock Text="Créées du" Style="{StaticResource LibelleChampStyle}" />
+                        <DatePicker SelectedDate="{Binding Du}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,6" Width="135">
+                        <TextBlock Text="au" Style="{StaticResource LibelleChampStyle}" />
+                        <DatePicker SelectedDate="{Binding Au}" />
+                    </StackPanel>
+                    <Button Content="Actualiser"
+                            Command="{Binding ActualiserCommand}"
+                            Style="{StaticResource BoutonSecondaireStyle}"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,0,6" />
+                </WrapPanel>
                 <TextBlock Text="{Binding MessageStatut}"
                            Foreground="{StaticResource PinceauTexteSecondaire}"
-                           VerticalAlignment="Center" />
-            </WrapPanel>
+                           Margin="0,4,0,0" />
+            </StackPanel>
         </Border>
 
         <!-- Liste des réservations -->
-        <Border Grid.Row="2" Style="{StaticResource CarteStyle}">
+        <Border Grid.Row="3" Style="{StaticResource CarteStyle}">
             <DataGrid ItemsSource="{Binding ReservationsListe}"
-                      SelectedItem="{Binding ReservationSelectionnee}"
-                      AutoGenerateColumns="False"
-                      IsReadOnly="True"
-                      CanUserAddRows="False"
-                      RowHeight="34"
-                      FontSize="14">
+                      SelectedItem="{Binding ReservationSelectionnee}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Référence" Binding="{Binding Reference}" Width="175" />
-                    <DataGridTextColumn Header="Passager" Binding="{Binding Passager}" Width="*" />
-                    <DataGridTextColumn Header="Voyage" Binding="{Binding Voyage}" Width="*" />
-                    <DataGridTextColumn Header="Place" Binding="{Binding Place}" Width="90" />
-                    <DataGridTextColumn Header="Montant" Binding="{Binding Montant}" Width="110" />
-                    <DataGridTemplateColumn Header="Statut" Width="165">
+                    <DataGridTextColumn Header="Référence" Binding="{Binding Reference}" Width="150" />
+                    <DataGridTextColumn Header="Créée le" Binding="{Binding DateCreation, StringFormat='dd/MM HH:mm'}" Width="90" />
+                    <DataGridTextColumn Header="Client" Binding="{Binding ClientNom}" Width="*" MinWidth="130" />
+                    <DataGridTextColumn Header="Téléphone" Binding="{Binding ClientTelephone}" Width="105" />
+                    <DataGridTextColumn Header="Voyage" Binding="{Binding Trajet}" Width="*" MinWidth="130" />
+                    <DataGridTextColumn Header="Départ" Binding="{Binding DateDepart, StringFormat='dd/MM HH:mm'}" Width="90" />
+                    <DataGridTextColumn Header="Sièges" Binding="{Binding Sieges}" Width="80" />
+                    <DataGridTextColumn Header="Montant" Binding="{Binding MontantTotal, Converter={StaticResource MontantConverter}}" Width="105" />
+                    <DataGridTextColumn Header="Caissier" Binding="{Binding Caissier}" Width="110" />
+                    <DataGridTemplateColumn Header="État" Width="85">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding Statut}"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0"
+                                <TextBlock Text="{Binding Statut, Converter={StaticResource LibelleConverter}}"
+                                           Style="{StaticResource CelluleStatutStyle}"
                                            Foreground="{Binding Statut, Converter={StaticResource StatutToCouleurConverter}}" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
+        </Border>
+
+        <!-- Détail de la réservation sélectionnée -->
+        <Border Grid.Row="4" Style="{StaticResource CarteStyle}" Margin="0,12,0,0"
+                Visibility="{Binding ASelection, Converter={StaticResource VisibiliteConverter}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0" Width="200">
+                    <Button Content="Réimprimer la facture" Command="{Binding FactureCommand}"
+                            Style="{StaticResource BoutonSecondaireStyle}" Margin="0,0,0,8" />
+                    <Button Content="Réimprimer le reçu" Command="{Binding RecuCommand}"
+                            Style="{StaticResource BoutonSecondaireStyle}" Margin="0,0,0,8"
+                            Visibility="{Binding PeutVoirRecu, Converter={StaticResource VisibiliteConverter}}" />
+                    <Button Content="Annuler la réservation" Command="{Binding AnnulerReservationCommand}"
+                            Style="{StaticResource BoutonDangerStyle}" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="{Binding DetailSelection}" TextWrapping="Wrap" Margin="0,0,0,8" LineHeight="20" />
+                    <ItemsControl ItemsSource="{Binding PassagersSelection}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#F1F5F9" CornerRadius="6" Padding="8,4" Margin="0,0,8,6">
+                                    <TextBlock FontSize="12">
+                                        <Run Text="Siège" FontWeight="Bold" /> <Run Text="{Binding Siege, Mode=OneWay}" FontWeight="Bold" />
+                                        <Run Text=" · " /><Run Text="{Binding Nom, Mode=OneWay}" />
+                                        <Run Text=" · " /><Run Text="{Binding Telephone, Mode=OneWay}" />
+                                    </TextBlock>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>
